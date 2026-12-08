@@ -1,0 +1,169 @@
+<!DOCTYPE HTML>
+
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>embedding · metacarp</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <div class="content">
+            <div class="logo">
+                <a href="https://github.com/cyberwitchery/metacarp">
+                    <img src="">
+                </a>
+                <div class="title">
+                    metacarp
+                </div>
+                <div class="index">
+                    <ul>
+                        <li>
+                            <a href="index.html">
+                                overview
+                            </a>
+                        </li>
+                        <li>
+                            <a href="usage.html">
+                                usage
+                            </a>
+                        </li>
+                        <li>
+                            <a href="differences.html">
+                                differences
+                            </a>
+                        </li>
+                        <li>
+                            <a href="repl.html">
+                                repl
+                            </a>
+                        </li>
+                        <li>
+                            <a href="embedding.html">
+                                embedding
+                            </a>
+                        </li>
+                        <li>
+                            <a href="self-hosting.html">
+                                self-hosting
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div>
+                <h1>
+                    embedding
+                </h1>
+<p>The compiler is a set of Carp libraries. Each phase has its own data model,
+entry points, tests, and errors, and failures are values with source spans.
+Only the command-line driver turns them into text.</p>
+<p>Load the libraries from a checkout. They pull in their own dependencies as git
+references: <code>carp-reader</code> and <code>strbuf</code> for the compiler, <code>rc</code> for the session,
+and <code>llvm</code> for the LLVM backend.</p>
+<h3 id="compiling-a-string">Compiling a string</h3>
+<p><code>CarpCompiler.compile-source</code> parses and compiles one source string to a C
+translation unit, without Core:</p>
+<pre><code>(load &quot;carp-compiler.carp&quot;)
+
+(def program &quot;(register int-inc (Fn [Int] Int) \&quot;int_inc\&quot;)
+(defn twice [x] (int-inc (int-inc x)))
+(twice 20)&quot;)
+
+(defn main []
+  (match (CarpCompiler.compile-source program)
+    (Result.Success c) (IO.print &amp;c)
+    (Result.Error e)
+      (IO.errorln
+        &amp;(fmt &quot;%s: %s&quot; (CompileError.phase &amp;e) (CompileError.message &amp;e)))))
+</code></pre>
+<pre><code>int C5_twice__F1_1_IZ1_I(int x) {
+  return int_inc(int_inc(x));
+}
+
+int main(int argc, char** argv) {
+  carp_init_globals(argc, argv);
+  C5_twice__F1_1_IZ1_I(20);
+  return 0;
+}
+</code></pre>
+<p>The output above is trimmed to the generated functions. Related entry points:</p>
+<ul>
+<li><code>CarpCompiler.compile-sources</code> compiles from an in-memory source registry.</li>
+<li><code>CarpCompiler.lower-source</code> stops before C rendering, for other backends.</li>
+<li><code>CarpCompiler.compile-inferred-library-roots</code> keeps explicit source-level
+  roots and omits the entry point, as <code>--library</code> does.</li>
+</ul>
+<h3 id="sessions">Sessions</h3>
+<p><code>carp-session</code> keeps a compiler warm. <code>Session.create</code> loads, expands,
+resolves, and infers Core once. Definitions committed on top of it persist;
+cells are checked against both without being committed:</p>
+<pre><code>(load &quot;carp-session/carp-session.carp&quot;)
+
+(defn main []
+  (match (Session.create
+          &amp;(String.append &amp;(Maybe.unsafe-from (IO.getenv &quot;CARP_DIR&quot;)) &quot;/core&quot;))
+    (Result.Success session)
+      (let-do [twice (SourceInput.init @&quot;twice&quot;
+                                       @&quot;(defn twice [x] (* 2 x))&quot;)
+               cell (SourceInput.init @&quot;cell&quot; @&quot;(twice 21)&quot;)]
+        (ignore (Session.upsert &amp;session &amp;twice))
+        (match (Session.infer-cell &amp;session &amp;cell)
+          (Result.Success report)
+            (IO.println
+              (SessionTypedEntity.type
+                (Array.unsafe-first (CellReport.forms &amp;report))))
+          (Result.Error d) (IO.errorln (Diagnostic.message &amp;d))))
+    (Result.Error d) (IO.errorln (Diagnostic.message &amp;d))))
+</code></pre>
+<pre><code>Int
+</code></pre>
+<p>The session API:</p>
+<ul>
+<li><code>Session.create</code>, <code>Session.create-from-module</code>, <code>Session.reset</code>.</li>
+<li><code>Session.upsert</code>, <code>Session.upsert-input</code>, <code>Session.remove</code>,
+  <code>Session.remove-input</code>, and <code>Session.definitions</code> commit and query
+  definitions. A change is atomic: it is rebuilt before it is committed,
+  dependents are rebuilt with it, and a failed change leaves the previous state.</li>
+<li><code>Session.infer-cell</code> checks a cell without committing it.</li>
+<li><code>Session.emit-cell</code> emits an executable C translation unit for a cell.
+  <code>Session.lower-cell</code> and <code>Session.lower-cell-plain</code> stop before C, for other
+  backends.</li>
+<li><code>Session.complete</code>, <code>Session.doc</code>, <code>Session.expand</code>, <code>Session.expand-1</code>,
+  and <code>Session.ownership</code> answer editor queries.</li>
+</ul>
+<p>A definition that arrived as part of a larger input belongs to that input, and
+is replaced or removed with <code>upsert-input</code> and <code>remove-input</code>.</p>
+<p>The session has no transport. Hosts such as the <a href="repl.html">REPL</a> and
+<a href="https://github.com/carpentry-org/gt4carp">gt4carp</a> provide one.</p>
+<h3 id="the-jit">The JIT</h3>
+<p><code>carp-llvm-backend/carp-session-jit.carp</code> keeps an LLVM context and an ORC JIT
+beside a session. <code>SessionJit.run-cell</code> checks, lowers, compiles, and runs a
+cell in the current process. Each cell adds only symbols that are not already
+published, so definitions and their globals survive later cells. A module that
+fails to publish is removed again.</p>
+<p><code>SessionJit.upsert</code>, <code>SessionJit.upsert-input</code>, and <code>SessionJit.remove</code> change
+definitions and drop the native code that depended on them.
+<code>SessionJit.compile-f32-function</code> returns the address of a named
+<code>(Fn [Float] Float)</code> definition; it is the entry point the
+<a href="https://blog.veitheller.de/Metacarp_Makes_Some_Noise.html">audio plugin</a> uses.</p>
+<p>On one machine against the real Core, the first cell takes about a second and a
+warm cell about 60 ms, against about 380 ms for the same cell through C and
+<code>clang</code>.</p>
+<h3 id="phases">Phases</h3>
+<pre><code>carp-module        source graph to one ordered module, git references
+carp-surface       lossless, source-located syntax over carp-reader
+carp-expand        macro expansion, compile-time code on carp-ct-eval
+carp-resolve       name resolution into carp-ir
+carp-infer         Hindley-Milner inference over carp-types
+carp-specialize    interfaces and monomorphization
+carp-ownership     borrow checking; the move, borrow, and delete plan
+carp-backend       lowering and C emission, names from carp-c-abi
+carp-llvm-backend  LLVM IR, native linking, the session JIT
+</code></pre>
+<p>Each library has a README in the
+<a href="https://github.com/cyberwitchery/metacarp">repository</a>.</p>
+            </div>
+        </div>
+    </body>
+</html>

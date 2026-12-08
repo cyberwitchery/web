@@ -1,86 +1,101 @@
 # divinate
 
-divinate collects and preserves technical evidence for security review and compliance, with provenance and history. it answers technical compliance questions about a repository with evidence that anyone can check, and says plainly when the evidence cannot answer. it is built by cyberwitchery.
+divinate collects and preserves technical evidence for security review and compliance. it reads how a team develops and releases software from github, gitlab, and azure devops, keeps what it read in a local directory, and checks it against the rules the team says it works by. it is built by cyberwitchery.
 
 divinate is in early development. it is open source and runs today, but its sources, outputs and interfaces are still changing.
 
 - source and documentation: https://github.com/cyberwitchery/divinate
 - discuss an application: contact@cyberwitchery.com
 
-## what it answers
+## what it is for
 
-- is every change to `main` reviewed before it is merged?
-- is ci required before merge?
-- which dependencies did this release add, and did they pass our policy?
+you review your company's secure development policy and find a sentence like this: "every ticket tagged security must be triaged within 7 days and closed within 30. if a merge request was made to close it, it has to be reviewed by someone other than the author." how would you check that this is how everyone actually works?
 
-questions like these come up in audits, security questionnaires, and certifications such as iso 27001 or soc 2. they usually get answered by clicking through settings pages, taking screenshots, and hoping nothing changed in between. divinate is for whoever has to answer them: an engineer, a security or compliance lead, a cto, or an auditor checking someone else's answer.
+questions like this come up in audits, security questionnaires, and certifications such as iso 27001 or soc 2. they usually get answered by clicking through settings pages, taking screenshots, and hoping nothing changed in between. divinate is for whoever has to answer them: an engineer, a security or compliance lead, a cto, or an auditor checking someone else's answer.
+
+## collect, then check
+
+`divinate collect github:acme/shop` reads the repository's settings, its issues and pull requests of the last 90 days, the reviews and ci results on each, its releases, and its scanner alerts. everything is stored as the platform returned it, in a directory called `evidence/`. every run adds to the directory, so collecting on a schedule builds a history.
+
+the rule from above, written for divinate:
+
+```yaml
+process: security tickets
+items:
+  kind: ticket
+  label: security
+steps:
+  - name: triaged
+    event: comment
+    by: someone else
+    within: 7d
+  - name: closed
+    event: closed
+    within: 30d
+  - name: fix reviewed
+    linked: change
+    event: approval
+    by: someone else
+    before: merge
+```
+
+`divinate check security-tickets.yaml` prints every ticket with a result for each step. rules can also be about pull requests (approved by as many people as the branch requires, after the last commit, with every required check passed), about branches (a review is required, nobody pushes directly), and about releases (an sbom is attached).
 
 ## five results, no scores
 
-divinate reads the records that can answer a question from github, azure devops and your build tools, keeps them byte for byte, and answers with one of five results:
+every step gets one of five results:
 
-- **supported**: yes. the evidence establishes it, and the answer lists that evidence.
-- **contradicted**: no. the answer names the counterexample, such as a direct push or a failed check.
-- **insufficient evidence**: can't tell. nothing contradicts it, but something required is missing, and the answer says what.
-- **stale**: the evidence was suitable but is too old to describe today.
-- **not automatable**: the question needs human judgement, and divinate says so instead of guessing.
+- **kept**: it happened, and in time.
+- **broken**: it did not, and the output says why and names the item.
+- **pending**: the deadline has not passed yet.
+- **cannot tell**: divinate could not read what it needed, for instance because the token lacks a permission, and says what is missing.
+- **n/a**: the step does not apply to this item.
 
-there are no scores, percentages or confidence levels. a result is a decision under explicit rules, with its reasons attached.
+there are no scores or confidence levels. this is a real check of bug reports in divinate's own repository:
+
+```text
+item                              answered     resolved     fix reviewed
+github:cyberwitchery/divinate#27  broken       kept         broken
+github:cyberwitchery/divinate#28  broken       pending      n/a
+github:cyberwitchery/divinate#40  broken       kept         kept
+
+not kept
+  github:cyberwitchery/divinate#27 · fix reviewed: broken, github:cyberwitchery/divinate#64: merge without approval by someone else before it
+  github:cyberwitchery/divinate#28 · resolved: pending, closed due by 2026-11-30T14:33:49Z
+```
 
 ## finding nothing is not proof
 
-to answer "did every change to `main` get reviewed?", divinate does not read the branch settings and infer the rest. it lists every change made to `main` during the period from the provider's own record, finds the pull request behind each one, and checks that someone other than the author approved it before it was merged. a direct push or an unapproved merge makes the answer contradicted, and names it.
+a list that could not be read to the end is recorded as a gap, with the reason. divinate does not treat the part it saw as the whole, so a rule about "every" pull request answers `cannot tell` when the list of pull requests is incomplete. settings and history are kept apart as well: that a branch requires a review today says nothing about whether last month's changes were reviewed, and each is checked from its own evidence.
 
-divinate only answers "every" or "none" after it has shown that it saw the whole population. if the list of changes cannot be shown to be complete, because the provider keeps only a year of history, part of a response was unreadable, or the credential lacked permission, the answer is insufficient evidence and the gap is named.
-
-configuration and history are separate questions. "review is configured" is answered from today's settings, "review happened" from the history of changes, and one never stands in for the other. a question like "were the reviews adequate?" is split into the parts records can settle and the part they cannot, and that part stays with a person.
-
-## an answer, as you get it
-
-for a repository with no review history collected yet, the exported answer to the review question reads:
-
-```markdown
-## every change integrated into main during 2026-09-12T01:17:42+02:00 .. 2026-10-31T13:36:32.601944665Z received at least one approving review before integration
-
-result: **insufficient evidence**
-
-- gap: no collection attempt matched this population and scope; uncovered intervals: 2026-09-12T01:17:42+02:00 to 2026-10-31T13:36:32.601944665Z
-  - missing coverage: pull request reviews, repository mutations
-- limitation: an approval recorded before integration does not establish that every provider-specific stale-review or vote-reset condition remained satisfied
-```
-
-the question, the result, what is missing, and what even a positive answer would not establish appear together. every answer carries an id that `divinate provenance` traces back to the exact retained responses it was derived from.
-
-## working with it from an agent
-
-divinate has an agent skill that lets an agent set up divinate, collect evidence, and answer compliance questions without overstating what the evidence shows. copy the `skills/divinate` directory from the repository into your agent's skills directory, for example `~/.claude/skills/divinate` for claude code. source: https://github.com/cyberwitchery/divinate/blob/main/skills/divinate/SKILL.md
+a question like "were the reviews adequate?" has a part records can settle and a part they cannot. divinate answers the first and leaves the second with a person.
 
 ## history
 
-no collection is overwritten. each one is kept, so a review can compare the state of a repository over time and see what changed between one collection and the next. when evidence is missing or inaccessible, that is recorded too.
+no collection is overwritten. `divinate ledger` puts the collections of a repository side by side and marks what changed between them, such as a branch that stopped requiring a review. branch settings are recorded as of each collection, and a rule about a merged change is held to the settings recorded around its merge.
 
-## anyone can check the answer
+## anyone can check the record
 
-everything divinate used is kept in `.evidence/`, addressed by its sha-256 content hash. `divinate verify` checks the whole chain from raw responses to answers offline, without network access, credentials or the provider. `divinate provenance` shows exactly which records an answer rests on. hand the `.evidence/` directory to an auditor and they can check the answers themselves.
+`divinate verify` checks the whole directory offline: every stored response against its checksum, and every collection against the responses it was built from. it needs no network access and no login. hand `evidence/` to an auditor and they can verify it and run their own rules on it.
 
-content addressing proves the records were not changed after they were captured. it cannot prove that the provider reported the truth.
+verification shows that the directory is intact. it cannot show that the platform reported the truth, and the directory is not signed. an auditor who needs more can collect with read access themselves.
 
-## sources and outputs
+## frameworks
 
-current sources: github checks and branch protection, azure devops branch policies, and software bills of materials for releases. outputs: a dossier, a markdown summary of the current evidence, its coverage and its gaps, and an export of the answers for inclusion in a wider assessment.
+a rule can be mapped to a requirement of a standard or a policy, with a note on what it does not establish. the output then lists every requirement with the rules that speak to it and what they found, and names the requirements that have no rule yet. divinate does not decide whether a requirement is met.
 
-## packs and the commercial layer
+## working with it from an agent
 
-questions and evidence sources come from packs: external programs that speak a public, versioned protocol. the github and azure devops packs ship with divinate. the core owns acquisition, credentials, coverage and every write to the evidence store; a pack gets no credentials and no network access.
+divinate has an agent skill that lets an agent collect, write and check a process definition, and report the results without overstating them. copy the `skills/divinate` directory from the repository into your agent's skills directory, for example `~/.claude/skills/divinate` for claude code. source: https://github.com/cyberwitchery/divinate/blob/main/skills/divinate/SKILL.md
 
-software change governance is our maintained commercial pack, built on the same public protocol. it defines stable controls for configured and observed review, direct integration that bypassed pull requests, and configured and observed build validation, on github and azure devops, with a mapping to iso 27001:2022 and a summary across many repositories. customers pay for maintained control definitions, mappings, compatibility and support. evidence, provenance and verification stay open source.
+## packs
+
+a pack is a small program, in any language, that adds to what divinate can do. it is declared in `divinate.yaml`. a pack can judge things a rule cannot express (is the checklist in the description filled in?), ship ready-made rules with their mapping to a framework, or read another system. the repository has a pack that reads the sboms attached to a repository's releases and records known vulnerabilities in them from osv.dev.
+
+a pack is started without your tokens unless you name them for it, and what a source pack reads is stored and verified like everything else.
+
+software change governance is our maintained commercial pack. it defines stable controls for review, direct pushes, and build validation on github, gitlab, and azure devops, with a mapping to iso/iec 27001:2022.
 
 ## scope
 
-divinate runs locally against one repository at a time. it is not a scanner, a hosted service, a dashboard, a compliance catalog or a policy language, and it does not decide whether you are compliant. it answers the technical questions underneath that decision. the core is apache-2.0; external packs carry their own licences.
-
-## getting started
-
-divinate builds from source with rust 1.95 or newer. from the repository you need to answer for, `divinate init` writes a configuration, `divinate collect` gathers evidence and answers, and `divinate status` shows what is known and what is missing. the repository answers its own questions with divinate.
-
-if you run security reviews or compliance and want to know whether divinate fits, we'd like to hear what you examine: contact@cyberwitchery.com.
+divinate runs locally. it is not a scanner, a hosted service, or a dashboard, and it does not decide whether you are compliant. it answers the technical questions underneath that decision. the core is apache-2.0; packs carry their own licences.

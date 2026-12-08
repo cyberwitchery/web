@@ -13,6 +13,34 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://cyberwitchery.com/network-automation</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cyberwitchery.com/security</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cyberwitchery.com/due-diligence</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cyberwitchery.com/developer-tools</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cyberwitchery.com/talks</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://cyberwitchery.com/data-model-first</loc>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://cyberwitchery.com/alembic-compared</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://cyberwitchery.com/papers.html</loc>
     <priority>0.6</priority>
   </url>

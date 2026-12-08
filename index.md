@@ -14,7 +14,7 @@ cyberwitchery GmbH is a small software lab in erlangen, germany. we build hard s
 ## how we work
 
 - **the hard part is the edges.** most infrastructure already has its systems: an inventory, a config tool, monitoring, dns. what breaks is the connection between them, so that is where we work.
-- **data model first.** you describe your data once, in a model you own, and an engine moves it between systems, instead of scripts written pair by pair.
+- **data model first.** you describe your data once, in a model you own, and an engine moves it between systems, instead of scripts written pair by pair. more: https://cyberwitchery.com/data-model-first.md
 - **nothing is written before you see the plan.** our tools read, then show what they would change. writing is a separate, explicit step.
 - **the bug is in the program, and the fix belongs there too.** in security work we prefer small changes that can be verified in the code over controls wrapped around it.
 
@@ -22,16 +22,16 @@ cyberwitchery GmbH is a small software lab in erlangen, germany. we build hard s
 
 hire us to design, build, or review. we use our own tools where they fit and work with what you already run where they don't. tell us what you run and what you need, and we reply with a scope and an estimate.
 
-- **network automation & integration**: data models, inventory migrations (for example nautobot to netbox), and integrations between inventory, fabric, and operational tooling such as config, monitoring, dns and lab systems. often built on alembic, never dependent on it.
-- **security architecture & review**: architecture and threat-model reviews, application security strategy, secure coding and hardening, and an isms and secure development lifecycle your teams can work with.
-- **technical due diligence**: independent assessments of software, architecture, engineering practices, and delivery risk for investors and acquirers.
-- **systems & developer tools**: languages, compilers, developer tooling, and systems software: design, implementation, and review.
+- **network automation & integration**: data models, inventory migrations (for example nautobot to netbox), and integrations between inventory, fabric, and operational tooling such as config, monitoring, dns and lab systems. often built on alembic, never dependent on it. more: https://cyberwitchery.com/network-automation.md
+- **security architecture & review**: architecture and threat-model reviews, application security strategy, secure coding and hardening, and an isms and secure development lifecycle your teams can work with. more: https://cyberwitchery.com/security.md
+- **technical due diligence**: independent assessments of software, architecture, engineering practices, and delivery risk for investors and acquirers. more: https://cyberwitchery.com/due-diligence.md
+- **systems & developer tools**: languages, compilers, developer tooling, and systems software: design, implementation, and review. more: https://cyberwitchery.com/developer-tools.md
 
 rates: consulting €1,400 per day, open-source work €1,200 per day, remote delivery 20% less. an initial alembic deployment usually lands between €10,000 and €20,000, including integration.
 
 ## talks & hands-on workshops
 
-each topic runs as a talk, a half-day, or a hands-on full-day workshop, on site or remote. a workshop's core is a half day of about three hours, and extends to a full day.
+each topic runs as a talk, a half-day, or a hands-on full-day workshop, on site or remote. a workshop's core is a half day of about three hours, and extends to a full day. more: https://cyberwitchery.com/talks.md
 
 networking:
 

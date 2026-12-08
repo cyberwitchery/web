@@ -13,8 +13,8 @@ a device is a record in netbox, a host in ansible, a target in prometheus, a nam
 
 ## what teams use it for
 
-- **moving between inventory platforms**: migrate from nautobot to netbox or from netbox to infrahub, or consolidate several instances into one, without losing relationships along the way.
-- **keeping systems in sync**: run inventories side by side and let them exchange data through one model instead of pairwise scripts.
+- **moving between inventory platforms**: migrate from nautobot to netbox or from netbox to infrahub, or consolidate several instances into one, without losing relationships along the way. a worked migration: https://cyberwitchery.com/log/nautobot-to-netbox.md
+- **keeping systems in sync**: run inventories side by side and let them exchange data through one model instead of pairwise scripts. finding what drifted: https://cyberwitchery.com/log/drift-detection.md
 - **driving fabric and ops from data**: generate the inputs for config, monitoring, dns and lab tooling from the inventory you have, instead of keeping them up to date by hand.
 
 ## the model
@@ -104,11 +104,12 @@ alembic fits when the same network data has to reach more than one system, when 
 
 ## how it compares
 
-- **terraform with the netbox provider** covers the apply step for one backend, with hand-written resources. alembic builds the desired state from your source of truth and applies it to several backends.
-- **nautobot ssot and netbox diode** cover ingestion into one system. alembic does the same load through a backend-neutral model, with an explicit plan, and can target several backends.
-- **infrahub's own sync** keeps infrahub at the centre. alembic keeps the model outside any single backend, so infrahub is one destination among several.
-- **ansible with the netbox collection** connects source data to a backend task by task. alembic does it with a typed model, validation, and a deterministic plan.
-- **pynetbox and custom scripts** are the same glue, hand-rolled. alembic provides the transformation, validation, stable ids across renames, and reproducible plans.
+- **terraform with the netbox provider** (https://github.com/netboxlabs/terraform-provider-netbox) manages netbox objects as terraform resources, in that provider's terms. alembic works a step earlier: it builds the desired state from your source of truth in a backend-neutral model, and plans the same objects against several backends.
+- **nautobot ssot** (https://docs.nautobot.com/projects/ssot/en/latest/) syncs data into and out of nautobot, with nautobot at the centre. alembic keeps the model outside any single backend, so nautobot is one system among several.
+- **netbox diode** (https://netboxlabs.com/docs/diode/) is an ingestion service for netbox. alembic does the same load through a backend-neutral model, with an explicit plan, and can target several backends.
+- **infrahub sync** (https://docs.infrahub.app/sync) is the synchronization layer for infrahub: declarative field mapping and a diff preview, with infrahub as the source or the destination. alembic keeps the model outside any single backend, so infrahub is one system among several.
+- **ansible with the netbox collection** (https://netbox-ansible-collection.readthedocs.io/) connects source data to a backend task by task. alembic does it with a typed model, validation, and a deterministic plan.
+- **pynetbox and custom scripts** (https://pynetbox.readthedocs.io/) are the same glue, hand-rolled. alembic provides the transformation, validation, stable ids across renames, and reproducible plans.
 
 ## pricing
 

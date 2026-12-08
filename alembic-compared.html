@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>alembic compared to terraform, nautobot ssot, netbox diode and infrahub sync · cyberwitchery</title>
+<meta name="description" content="when alembic fits and when it does not, and how it compares to terraform with the netbox provider, nautobot ssot, netbox diode, infrahub sync, ansible, and pynetbox.">
+<link rel="canonical" href="https://cyberwitchery.com/alembic-compared">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cyberwitchery">
+<meta property="og:url" content="https://cyberwitchery.com/alembic-compared">
+<meta property="og:title" content="alembic compared to terraform, nautobot ssot, netbox diode and infrahub sync · cyberwitchery">
+<meta property="og:description" content="when alembic fits and when it does not, and how it compares to terraform with the netbox provider, nautobot ssot, netbox diode, infrahub sync, ansible, and pynetbox.">
+<meta property="og:image" content="https://cyberwitchery.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cyberwitchery">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="alembic compared to terraform, nautobot ssot, netbox diode and infrahub sync · cyberwitchery">
+<meta name="twitter:description" content="when alembic fits and when it does not, and how it compares to terraform with the netbox provider, nautobot ssot, netbox diode, infrahub sync, ansible, and pynetbox.">
+<meta name="twitter:image" content="https://cyberwitchery.com/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://cyberwitchery.com/alembic-compared","name":"when alembic fits, and how it compares","description":"when alembic fits and when it does not, and how it compares to terraform with the netbox provider, nautobot ssot, netbox diode, infrahub sync, ansible, and pynetbox.","isPartOf":{"@id":"https://cyberwitchery.com/#site"},"about":{"@type":"SoftwareApplication","name":"alembic","url":"https://cyberwitchery.com/alembic"},"publisher":{"@type":"Organization","@id":"https://cyberwitchery.com/#org","name":"cyberwitchery","url":"https://cyberwitchery.com/"}}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">skip to content</a>
+<header class="top">
+<div class="wrap bar">
+<a class="brand" href="/"><svg aria-hidden="true" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="square"><path d="M128 24 L160 56 L128 88 L96 56 Z"></path><path d="M128 168 L160 200 L128 232 L96 200 Z"></path><path d="M128 88 L128 168"></path><path d="M44 128 L212 128"></path></svg><span>cyberwitchery lab</span></a>
+<button class="menu-btn" type="button" popovertarget="menu">menu</button>
+<nav id="menu" popover="auto" aria-label="main">
+<div class="grp p"><span class="label pl">products</span><a href="/alembic">alembic</a><a href="/divinate">divinate</a><!-- parked: ddt --><!--<a href="/ddt">ddt</a>--></div>
+<span class="sep" aria-hidden="true"></span>
+<div class="grp"><span class="label svc">services</span><a href="/#consulting">consulting</a><a href="/#talks">talks</a><a href="/#writing">writing</a></div>
+<!-- parked: art --><!--<span class="sep" aria-hidden="true"></span><div class="grp"><a href="https://art.cyberwitchery.com/">art</a></div>-->
+<a class="btn" href="https://cal.com/cyberwitchery" target="_blank" rel="noopener">book a call</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="s">
+<div class="wrap phead">
+<p class="label mb"><a class="u" href="/alembic">alembic</a></p>
+<h1 class="h1">when alembic fits, and how it compares</h1>
+<p class="sub">alembic moves network data between the systems that hold it and the systems that need it, through a data model you define. this page says where that helps, and where another tool is the better choice.</p>
+</div>
+</section>
+
+<section class="s prob" aria-labelledby="h-fits">
+<div class="wrap">
+<h2 class="h2" id="h-fits">when it fits</h2>
+<div class="grid c2">
+<div><p class="label mb">a good fit</p><p>alembic fits when the same network data has to reach more than one system, when you move between inventories, or when you want every change to the network’s data to go through a reviewable plan.</p></div>
+<div class="sf"><p class="label mb">probably the wrong tool</p><p>for a one-off load into a single backend, a script or csv import is less machinery. for ephemeral or event-driven infrastructure, alembic reconciles batches against a desired state; it is not a real-time sync daemon.</p></div>
+</div>
+</div>
+</section>
+
+<section class="s alt" aria-labelledby="h-compares">
+<div class="wrap">
+<h2 class="h2" id="h-compares">how it compares</h2>
+<dl class="spec">
+<div class="kv"><dt>terraform with <a href="https://github.com/netboxlabs/terraform-provider-netbox" target="_blank" rel="noopener">the netbox provider</a></dt><dd>manages netbox objects as terraform resources, in that provider’s terms. alembic works a step earlier: it builds the desired state from your source of truth in a backend-neutral model, and plans the same objects against several backends.</dd></div>
+<div class="kv"><dt><a href="https://docs.nautobot.com/projects/ssot/en/latest/" target="_blank" rel="noopener">nautobot ssot</a></dt><dd>syncs data into and out of nautobot, with nautobot at the centre. alembic keeps the model outside any single backend, so nautobot is one system among several.</dd></div>
+<div class="kv"><dt><a href="https://netboxlabs.com/docs/diode/" target="_blank" rel="noopener">netbox diode</a></dt><dd>is an ingestion service for netbox. alembic does the same load through a backend-neutral model, with an explicit plan, and can target several backends.</dd></div>
+<div class="kv"><dt><a href="https://docs.infrahub.app/sync" target="_blank" rel="noopener">infrahub sync</a></dt><dd>is the synchronization layer for infrahub: declarative field mapping and a diff preview, with infrahub as the source or the destination. alembic keeps the model outside any single backend, so infrahub is one system among several.</dd></div>
+<div class="kv"><dt>ansible with <a href="https://netbox-ansible-collection.readthedocs.io/" target="_blank" rel="noopener">the netbox collection</a></dt><dd>connects source data to a backend task by task. alembic does it with a typed model, validation, and a deterministic plan.</dd></div>
+<div class="kv"><dt><a href="https://pynetbox.readthedocs.io/" target="_blank" rel="noopener">pynetbox</a> and custom scripts</dt><dd>are the same glue, hand-rolled. alembic provides the transformation, validation, stable ids across renames, and reproducible plans.</dd></div>
+</dl>
+</div>
+</section>
+
+<section class="s last" aria-labelledby="h-next">
+<div class="wrap">
+<h2 class="sr" id="h-next">next steps</h2>
+<div class="duo">
+<div class="rule">
+<h3 class="h3">evaluate it yourself</h3>
+<p class="small mu">the source, documentation, and examples are public. install a release and point it at your lab.</p>
+<a class="btn o" href="https://github.com/cyberwitchery/alembic" target="_blank" rel="noopener">github.com/cyberwitchery/alembic</a>
+</div>
+<div class="rule">
+<h3 class="h3">plan a deployment</h3>
+<p class="small mu">tell us what you run. we confirm connector availability and scope the integration.</p>
+<div class="actions">
+<a class="btn" href="https://cal.com/cyberwitchery" target="_blank" rel="noopener">book a call</a>
+<a class="btn o" href="mailto:contact@cyberwitchery.com?subject=alembic">email us</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<footer class="foot">
+<div class="wrap">
+<nav class="fcols" aria-label="footer">
+<div><span class="label">products</span><a href="/alembic">alembic</a><a href="/alembic-compared" aria-current="page">alembic compared</a><a href="/divinate">divinate</a><!-- parked: ddt --><!--<a href="/ddt">ddt</a>--></div>
+<div><span class="label">services</span><a href="/network-automation">network automation</a><a href="/security">security</a><a href="/due-diligence">technical due diligence</a><a href="/developer-tools">systems &amp; developer tools</a><a href="/talks">talks &amp; workshops</a></div>
+<div><span class="label">writing</span><a href="/log/">log</a><a href="/papers.html">papers</a><a href="/log/feed.rss">rss</a></div>
+<div><span class="label">company</span><a href="/data-model-first">data model first</a><a href="https://cal.com/cyberwitchery" target="_blank" rel="noopener">book a call</a><a href="https://github.com/cyberwitchery" target="_blank" rel="noopener">github</a><a href="/imprint">imprint</a><a href="/privacy">privacy</a></div>
+</nav>
+<div class="copy"><svg aria-hidden="true" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="square"><path d="M128 24 L160 56 L128 88 L96 56 Z"></path><path d="M128 168 L160 200 L128 232 L96 200 Z"></path><path d="M128 88 L128 168"></path><path d="M44 128 L212 128"></path></svg><span>© 2026 cyberwitchery</span><a href="mailto:contact@cyberwitchery.com">contact@cyberwitchery.com</a></div>
+</div>
+</footer>
+</body>
+</html>

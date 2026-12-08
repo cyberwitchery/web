@@ -1,0 +1,104 @@
+<!DOCTYPE HTML>
+
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>metacarp</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <div class="content">
+            <div class="logo">
+                <a href="https://github.com/cyberwitchery/metacarp">
+                    <img src="">
+                </a>
+                <div class="title">
+                    metacarp
+                </div>
+                <div class="index">
+                    <ul>
+                        <li>
+                            <a href="index.html">
+                                overview
+                            </a>
+                        </li>
+                        <li>
+                            <a href="usage.html">
+                                usage
+                            </a>
+                        </li>
+                        <li>
+                            <a href="differences.html">
+                                differences
+                            </a>
+                        </li>
+                        <li>
+                            <a href="repl.html">
+                                repl
+                            </a>
+                        </li>
+                        <li>
+                            <a href="embedding.html">
+                                embedding
+                            </a>
+                        </li>
+                        <li>
+                            <a href="self-hosting.html">
+                                self-hosting
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div>
+                <h1>
+                    metacarp
+                </h1>
+<p>A self-hosting compiler for <a href="https://github.com/carp-lang/Carp">Carp</a>, written
+in Carp.</p>
+<p>Metacarp compiles the existing language and its standard library: macros,
+Hindley-Milner inference, interfaces, monomorphization, pattern matching,
+closures, and the ownership and borrow rules. It compiles itself, and the
+result compiles it again to byte-identical C. Both generations pass the
+reference compiler’s test suite of 154 entries.</p>
+<p>Besides the C backend, it has an LLVM backend, a warm compiler session for
+notebooks and editors, a persistent JIT on top of that session, and a terminal
+REPL. The compiler phases are separate libraries that can be used on their own.</p>
+<p>It is not a drop-in replacement for the reference compiler yet. See
+<a href="differences.html">differences</a>.</p>
+<h3 id="installation">Installation</h3>
+<p><a href="https://github.com/cyberwitchery/metacarp/releases">Releases</a> ship the C
+compiler for Linux x86-64 and macOS arm64. Each archive holds the self-built
+binary, the Carp core it was built against, and a provenance file:</p>
+<pre><code>tar xzf carp-compiler-0.0.3-darwin-aarch64.tar.gz
+cd carp-compiler-0.0.3-darwin-aarch64
+./bin/carp-compiler -x -c core program.carp
+</code></pre>
+<p>The LLVM driver and the REPL are not in the archives. To build from source,
+you need the reference compiler and <code>clang</code>:</p>
+<pre><code>git clone https://github.com/cyberwitchery/metacarp
+cd metacarp
+carp -b --optimize main.carp        # out/carp-compiler
+</code></pre>
+<p>The LLVM driver additionally needs LLVM 21 or later, with development headers
+and a linkable <code>libLLVM</code>:</p>
+<pre><code>carp -b --optimize main-llvm.carp   # out/carp-compiler-llvm
+</code></pre>
+<p>The REPL is built by metacarp itself; see <a href="repl.html">repl</a>.</p>
+<h3 id="usage">Usage</h3>
+<pre><code>$ carp-compiler -x -c &quot;$CARP_DIR/core&quot; examples/squares.carp
+sum of squares of the even numbers in 1..10 = 220
+</code></pre>
+<p>The <a href="usage.html">usage</a> page lists every option.</p>
+<h3 id="further-reading">Further reading</h3>
+<ul>
+<li><a href="https://blog.veitheller.de/Metacarp.html">Metacarp</a>, the announcement.</li>
+<li><a href="https://blog.veitheller.de/Metacarp_Makes_Some_Noise.html">Metacarp Makes Some Noise</a>,
+  an audio plugin built on the session JIT.</li>
+<li><a href="https://github.com/cyberwitchery/metacarp/issues">Issues</a>.</li>
+</ul>
+            </div>
+        </div>
+    </body>
+</html>

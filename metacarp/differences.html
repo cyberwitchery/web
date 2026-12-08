@@ -1,0 +1,98 @@
+<!DOCTYPE HTML>
+
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>differences · metacarp</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <div class="content">
+            <div class="logo">
+                <a href="https://github.com/cyberwitchery/metacarp">
+                    <img src="">
+                </a>
+                <div class="title">
+                    metacarp
+                </div>
+                <div class="index">
+                    <ul>
+                        <li>
+                            <a href="index.html">
+                                overview
+                            </a>
+                        </li>
+                        <li>
+                            <a href="usage.html">
+                                usage
+                            </a>
+                        </li>
+                        <li>
+                            <a href="differences.html">
+                                differences
+                            </a>
+                        </li>
+                        <li>
+                            <a href="repl.html">
+                                repl
+                            </a>
+                        </li>
+                        <li>
+                            <a href="embedding.html">
+                                embedding
+                            </a>
+                        </li>
+                        <li>
+                            <a href="self-hosting.html">
+                                self-hosting
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div>
+                <h1>
+                    differences
+                </h1>
+<p>Metacarp accepts the programs in the reference test suite and compiles the
+<a href="https://carpentry.dev">Carpentry</a> libraries that the reference compiles. It
+still differs from the reference compiler in the following ways.</p>
+<h3 id="diagnostics">Diagnostics</h3>
+<p>Error messages are metacarp’s own. What is rejected matches the reference;
+the wording does not. Every diagnostic names the phase that produced it:</p>
+<pre><code>$ cat bad.carp
+(defn add [x] (Int.+ x &quot;one&quot;))
+$ carp-compiler -c &quot;$CARP_DIR/core&quot; bad.carp
+infer: in function add: in call to Int.+: cannot unify Int with (Ref String)
+</code></pre>
+<h3 id="stricter">Stricter</h3>
+<ul>
+<li>Returning a reference to a by-value parameter is an error. The reference
+  accepts it, and the caller reads freed memory.</li>
+<li>Integral division by zero at compile time is rejected. The reference crashes.</li>
+</ul>
+<h3 id="memory">Memory</h3>
+<p>Delete placement is scope-based, not liveness-based. Values die at the end of
+their scope or branch rather than after their last use, so peak memory can
+exceed the reference’s on the same program.</p>
+<h3 id="platforms">Platforms</h3>
+<p>The host architecture and operating system are stamped into the <code>--core</code> path
+for the build machine, so cross-compilation does not work. Release builds
+exist for Linux x86-64 and macOS arm64. The REPL runs on macOS only.</p>
+<h3 id="embedding">Embedding</h3>
+<p>Some compiler caches are process-global. Several sessions or JITs in one
+process are therefore not independent, and their work has to be serialized.</p>
+<h3 id="shared-weaknesses">Shared weaknesses</h3>
+<p>A non-regular recursive generic type, such as</p>
+<pre><code>(deftype (Nest a) (Flat [a]) (Deep [(Box (Nest (Pair a a)))]))
+</code></pre>
+<p>makes both compilers diverge once it is used.</p>
+<h3 id="experimental-phases">Experimental phases</h3>
+<p><code>carp-ct-types</code> and <code>carp-ct-infer</code> check the bodies of <code>defmacro</code> and
+<code>defndynamic</code> definitions. They are opt-in and nothing in the compiler calls
+them.</p>
+            </div>
+        </div>
+    </body>
+</html>

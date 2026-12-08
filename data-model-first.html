@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>the data model at the centre · data-model-first engineering · cyberwitchery</title>
+<meta name="description" content="how cyberwitchery builds software: an explicit data model at the centre, with inventories, configuration, evidence and reports as its outputs.">
+<link rel="canonical" href="https://cyberwitchery.com/data-model-first">
+<link rel="alternate" type="text/markdown" href="/data-model-first.md">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cyberwitchery">
+<meta property="og:url" content="https://cyberwitchery.com/data-model-first">
+<meta property="og:title" content="the data model at the centre · data-model-first engineering · cyberwitchery">
+<meta property="og:description" content="how cyberwitchery builds software: an explicit data model at the centre, with inventories, configuration, evidence and reports as its outputs.">
+<meta property="og:image" content="https://cyberwitchery.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cyberwitchery">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="the data model at the centre · data-model-first engineering · cyberwitchery">
+<meta name="twitter:description" content="how cyberwitchery builds software: an explicit data model at the centre, with inventories, configuration, evidence and reports as its outputs.">
+<meta name="twitter:image" content="https://cyberwitchery.com/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://cyberwitchery.com/data-model-first","name":"the data model at the centre","description":"how cyberwitchery builds software: an explicit data model at the centre, with inventories, configuration, evidence and reports as its outputs.","isPartOf":{"@id":"https://cyberwitchery.com/#site"},"about":{"@type":"Thing","name":"data-model-first engineering"},"publisher":{"@type":"Organization","@id":"https://cyberwitchery.com/#org","name":"cyberwitchery","url":"https://cyberwitchery.com/"}}</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">skip to content</a>
+<header class="top">
+<div class="wrap bar">
+<a class="brand" href="/"><svg aria-hidden="true" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="square"><path d="M128 24 L160 56 L128 88 L96 56 Z"></path><path d="M128 168 L160 200 L128 232 L96 200 Z"></path><path d="M128 88 L128 168"></path><path d="M44 128 L212 128"></path></svg><span>cyberwitchery lab</span></a>
+<button class="menu-btn" type="button" popovertarget="menu">menu</button>
+<nav id="menu" popover="auto" aria-label="main">
+<div class="grp p"><span class="label pl">products</span><a href="/alembic">alembic</a><a href="/divinate">divinate</a><!-- parked: ddt --><!--<a href="/ddt">ddt</a>--></div>
+<span class="sep" aria-hidden="true"></span>
+<div class="grp"><span class="label svc">services</span><a href="/#consulting">consulting</a><a href="/#talks">talks</a><a href="/#writing">writing</a></div>
+<!-- parked: art --><!--<span class="sep" aria-hidden="true"></span><div class="grp"><a href="https://art.cyberwitchery.com/">art</a></div>-->
+<a class="btn" href="https://cal.com/cyberwitchery" target="_blank" rel="noopener">book a call</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="s">
+<div class="wrap phead">
+<p class="label mb">how we work</p>
+<h1 class="h1">the data model at the centre</h1>
+<p class="sub">we build software around an explicit model of the system it works on. files, tools and reports are outputs of that model, and can be replaced without changing it.</p>
+</div>
+</section>
+
+<section class="s prob dmf" aria-labelledby="h-pairs">
+<div class="wrap">
+<h2 class="h2" id="h-pairs">pair by pair, or through a model</h2>
+<div class="grid c2">
+<div>
+<figure class="netviz viz" aria-hidden="true">
+<svg viewBox="0 0 600 320"><g stroke="rgba(255,255,255,0.17)" stroke-width="1.4" fill="none"><line x1="150" y1="55" x2="450" y2="55"></line><line x1="150" y1="55" x2="560" y2="160"></line><line x1="150" y1="55" x2="450" y2="265"></line><line x1="150" y1="55" x2="150" y2="265"></line><line x1="150" y1="55" x2="40" y2="160"></line><line x1="450" y1="55" x2="560" y2="160"></line><line x1="450" y1="55" x2="450" y2="265"></line><line x1="450" y1="55" x2="150" y2="265"></line><line x1="450" y1="55" x2="40" y2="160"></line><line x1="560" y1="160" x2="450" y2="265"></line><line x1="560" y1="160" x2="150" y2="265"></line><line x1="560" y1="160" x2="40" y2="160"></line><line x1="450" y1="265" x2="150" y2="265"></line><line x1="450" y1="265" x2="40" y2="160"></line><line x1="150" y1="265" x2="40" y2="160"></line></g></svg>
+<span class="node" style="left:25%;top:17.2%">inventory</span>
+<span class="node" style="left:75%;top:17.2%">config</span>
+<span class="node r" style="left:100%;top:50%">monitoring</span>
+<span class="node" style="left:75%;top:82.8%">dns</span>
+<span class="node" style="left:25%;top:82.8%">lab</span>
+<span class="node l" style="left:0;top:50%">diagrams</span>
+</figure>
+<p class="label mb">pair by pair</p><p>six systems that need the same data are fifteen connections. each one is a script that knows two tools, and is rewritten when either changes.</p></div>
+<div class="sf">
+<figure class="netviz viz" aria-hidden="true">
+<svg viewBox="0 0 600 320"><g stroke="rgba(255,255,255,0.17)" stroke-width="1.4" fill="none"><line x1="150" y1="55" x2="300" y2="160"></line><line x1="450" y1="55" x2="300" y2="160"></line><line x1="560" y1="160" x2="300" y2="160"></line><line x1="450" y1="265" x2="300" y2="160"></line><line x1="150" y1="265" x2="300" y2="160"></line><line x1="40" y1="160" x2="300" y2="160"></line></g></svg>
+<span class="node" style="left:25%;top:17.2%">inventory</span>
+<span class="node" style="left:75%;top:17.2%">config</span>
+<span class="node r" style="left:100%;top:50%">monitoring</span>
+<span class="node" style="left:75%;top:82.8%">dns</span>
+<span class="node" style="left:25%;top:82.8%">lab</span>
+<span class="node l" style="left:0;top:50%">diagrams</span>
+<span class="hub"><b>your model</b> <span>described once</span></span>
+</figure>
+<p class="label mb">through a model</p><p><strong>with a model in the middle, they are six.</strong> you describe your data once, in a model you own, and each system connects to it instead of to the others.</p></div>
+</div>
+</div>
+</section>
+
+<section class="s alt uses" aria-labelledby="h-uses">
+<div class="wrap">
+<h2 class="h2" id="h-uses">where we use it</h2>
+<div class="cards">
+<div><span class="num" aria-hidden="true">01</span> <h3 class="h3">network automation</h3><p class="small mu">a fabric shows up as an inventory, device configuration, monitoring targets, a dns zone, a lab topology, and diagrams. <a class="u" href="/alembic">alembic</a> keeps one model and treats those files as its outputs.</p><a class="more" href="/log/one-model-every-tool.html">one model, every tool <span aria-hidden="true">→</span></a></div>
+<div><span class="num" aria-hidden="true">02</span> <h3 class="h3">security evidence</h3><p class="small mu">divinate keeps what your platforms report about how software is developed and released as a dated record, and checks the rules you write against it.</p><a class="more" href="/divinate">divinate <span aria-hidden="true">→</span></a></div>
+<div><span class="num" aria-hidden="true">03</span> <h3 class="h3">compilers</h3><p class="small mu">a compiler has many inputs and many outputs, and the representation between them holds it together. metacarp, our compiler for carp, is also used as a library behind long-lived sessions for editors and notebooks.</p><a class="more" href="/papers.html">all the way down: metacarp <span aria-hidden="true">→</span></a></div>
+</div>
+</div>
+</section>
+
+<section class="s dhow" aria-labelledby="h-allows">
+<div class="wrap">
+<h2 class="h2" id="h-allows">what an explicit model allows</h2>
+<div class="cards">
+<div><h3 class="h3">checked before anything moves</h3><p class="small mu">types and relationships are validated in the model, before any system is touched.</p></div>
+<div><h3 class="h3">changes arrive as a plan</h3><p class="small mu">the model is compared with each destination. you read the difference, and applying it is a separate step.</p></div>
+<div><h3 class="h3">the source can change</h3><p class="small mu">in our test fabric, nine files come out of one model, and they are byte-identical whether it was read from netbox or from infrahub.</p></div>
+</div>
+</div>
+</section>
+
+<section class="s last dhow" aria-labelledby="h-when">
+<div class="wrap split">
+<div class="main">
+<h2 class="h2 tight" id="h-when">when it is worth it</h2>
+<p class="lead">the individual tools are all fine, and not every problem needs a model.</p>
+<div class="cards">
+<div><h3 class="h3">worth it</h3><p class="small mu">when systems are long-lived, when several tools work on the same data, or when a wrong change is expensive.</p></div>
+<div><h3 class="h3">not worth it</h3><p class="small mu">for a one-off load into a single system, a script or a csv import is less machinery.</p></div>
+</div>
+<div class="links"><a href="/network-automation">network automation consulting</a><a href="/alembic-compared">alembic compared</a><a href="/talks">talks &amp; workshops</a></div>
+</div>
+<aside class="cta-box" aria-label="start with a conversation">
+<h3 class="h3 dx">start with a conversation</h3>
+<p class="small">tell us what you run and what you need, and we reply with a scope and an estimate.</p>
+<div class="stack">
+<a class="btn" href="https://cal.com/cyberwitchery" target="_blank" rel="noopener">book a call</a>
+<a class="btn o dx" href="mailto:contact@cyberwitchery.com">contact@cyberwitchery.com</a>
+</div>
+<dl class="rates">
+<div><dt>consulting</dt><dd>€1,400 / day</dd></div>
+<div><dt>open-source work</dt><dd>€1,200 / day</dd></div>
+</dl>
+</aside>
+</div>
+</section>
+</main>
+<footer class="foot">
+<div class="wrap">
+<nav class="fcols" aria-label="footer">
+<div><span class="label">products</span><a href="/alembic">alembic</a><a href="/alembic-compared">alembic compared</a><a href="/divinate">divinate</a><!-- parked: ddt --><!--<a href="/ddt">ddt</a>--></div>
+<div><span class="label">services</span><a href="/network-automation">network automation</a><a href="/security">security</a><a href="/due-diligence">technical due diligence</a><a href="/developer-tools">systems &amp; developer tools</a><a href="/talks">talks &amp; workshops</a></div>
+<div><span class="label">writing</span><a href="/log/">log</a><a href="/papers.html">papers</a><a href="/log/feed.rss">rss</a></div>
+<div><span class="label">company</span><a href="/data-model-first" aria-current="page">data model first</a><a href="https://cal.com/cyberwitchery" target="_blank" rel="noopener">book a call</a><a href="https://github.com/cyberwitchery" target="_blank" rel="noopener">github</a><a href="/imprint">imprint</a><a href="/privacy">privacy</a></div>
+</nav>
+<div class="copy"><svg aria-hidden="true" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="square"><path d="M128 24 L160 56 L128 88 L96 56 Z"></path><path d="M128 168 L160 200 L128 232 L96 200 Z"></path><path d="M128 88 L128 168"></path><path d="M44 128 L212 128"></path></svg><span>© 2026 cyberwitchery</span><a href="mailto:contact@cyberwitchery.com">contact@cyberwitchery.com</a></div>
+</div>
+</footer>
+</body>
+</html>

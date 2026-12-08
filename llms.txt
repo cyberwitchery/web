@@ -7,9 +7,18 @@
 - [alembic](https://cyberwitchery.com/alembic.md): alembic moves infrastructure data between netbox, nautobot, infrahub, and your fabric and ops tools, through a model you control. open source core.
 - [divinate](https://cyberwitchery.com/divinate.md): divinate collects and preserves technical evidence for security review and compliance, with provenance and history. open source, in early development.
 
+## services
+
+- [network automation consulting](https://cyberwitchery.com/network-automation.md): data models, inventory migrations, and integrations between inventory, fabric, and operational tooling.
+- [application security consulting](https://cyberwitchery.com/security.md): architecture and threat-model reviews, application security strategy, and an isms and secure development lifecycle your teams can work with.
+- [technical due diligence](https://cyberwitchery.com/due-diligence.md): independent assessments of software, architecture, engineering practices, and delivery risk for investors and acquirers.
+- [systems and developer tools](https://cyberwitchery.com/developer-tools.md): languages, compilers, developer tooling, and systems software: design, implementation, and review.
+- [talks and workshops](https://cyberwitchery.com/talks.md): each topic runs as a talk, a half-day, or a hands-on full-day workshop, on site or remote.
+
 ## company
 
 - [cyberwitchery](https://cyberwitchery.com/index.md): we are an independent consulting and product studio. we maintain alembic and divinate, and work across network automation, security, developer tooling, and systems.
+- [the data model at the centre](https://cyberwitchery.com/data-model-first.md): how we build software: an explicit data model at the centre, with inventories, configuration, evidence and reports as its outputs.
 - [book a call](https://cal.com/cyberwitchery)
 - [contact@cyberwitchery.com](mailto:contact@cyberwitchery.com)
 
@@ -22,7 +31,7 @@
 
 ## writing
 
-- [the log](https://cyberwitchery.com/log/): notes on what we build, how it works, and what we learn doing it.
+- [the log](https://cyberwitchery.com/log/index.md): notes on what we build, how it works, and what we learn doing it.
 
 ## optional
 

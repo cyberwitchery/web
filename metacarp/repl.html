@@ -1,0 +1,182 @@
+<!DOCTYPE HTML>
+
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>repl · metacarp</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <div class="content">
+            <div class="logo">
+                <a href="https://github.com/cyberwitchery/metacarp">
+                    <img src="">
+                </a>
+                <div class="title">
+                    metacarp
+                </div>
+                <div class="index">
+                    <ul>
+                        <li>
+                            <a href="index.html">
+                                overview
+                            </a>
+                        </li>
+                        <li>
+                            <a href="usage.html">
+                                usage
+                            </a>
+                        </li>
+                        <li>
+                            <a href="differences.html">
+                                differences
+                            </a>
+                        </li>
+                        <li>
+                            <a href="repl.html">
+                                repl
+                            </a>
+                        </li>
+                        <li>
+                            <a href="embedding.html">
+                                embedding
+                            </a>
+                        </li>
+                        <li>
+                            <a href="self-hosting.html">
+                                self-hosting
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div>
+                <h1>
+                    repl
+                </h1>
+<p><code>metacarp</code> combines the compiler and a terminal REPL over the warm
+<a href="embedding.html#sessions">session</a> and the LLVM JIT. It needs macOS, LLVM,
+<code>clang</code>, and libedit.</p>
+<h3 id="building">Building</h3>
+<p>The REPL is built by metacarp, from a compiler rebuilt from current source:</p>
+<pre><code>carp -b --optimize main.carp
+./out/carp-compiler -c &quot;$CARP_DIR/core&quot; --optimize -b \
+  -o out/carp-compiler-next main.carp
+./out/carp-compiler-next -c &quot;$CARP_DIR/core&quot; --optimize -b \
+  -o out/metacarp main-metacarp.carp
+</code></pre>
+<h3 id="running">Running</h3>
+<p>With no arguments, <code>metacarp</code> opens the REPL against <code>$CARP_DIR/core</code>. File
+arguments compile as with <code>carp-compiler</code>, for example
+<code>metacarp -x program.carp</code>.</p>
+<pre><code>metacarp repl [--core &lt;dir&gt;] [--history &lt;file&gt; | --no-history]
+</code></pre>
+<p>Definitions persist, and every result is typed:</p>
+<pre><code>λ&gt; (defn twice [x] (Int.* 2 x))
+twice : (Fn [Int] Int)
+λ&gt; :type (twice 21)
+Int
+λ&gt; (twice 21)
+42
+λ&gt; (Int.+ _1 1)
+43
+</code></pre>
+<p>The final non-Unit value of an input is kept in one of 32 live slots, under a
+numbered alias <code>_1</code>, <code>_2</code>, …; <code>_</code> names the newest. Owned values are borrowed,
+so use <code>@_1</code> when ownership is needed. Closures stay callable: <code>(@_1 42)</code>.</p>
+<h3 id="commands">Commands</h3>
+<pre><code>$ metacarp repl --help
+usage: metacarp repl [--core &lt;dir&gt;] [--history &lt;file&gt; | --no-history]
+
+Core defaults to $CARP_DIR/core. Requires macOS, LLVM, and clang.
+
+:help                     show commands
+:quit, :q                 exit
+:abort                    discard the current input or edit
+:reset                    clear definitions, native state, and live results
+:reinit                   discard native state and rebuild accepted declarations
+:defs                     list active definitions and types
+:type &lt;source&gt;            infer without executing
+:expand &lt;source&gt;          expand without committing
+:expand-1 &lt;source&gt;        expand one step
+:doc &lt;name&gt;               show documentation
+:complete &lt;prefix&gt;        list matching names and schemes
+:ownership &lt;name&gt;         show ownership actions
+:c [--full] [name]        inspect loaded C support artifacts
+:c-render &lt;source&gt;        render an alternate C-backend compilation
+:llvm [--deps|--full] [name]
+                          inspect published LLVM artifacts
+:results                  list live typed results
+:inspect N [selectors] [--offset N --count N --depth N --bytes N
+  --raw --views --view selector]
+                          inspect a live value, list its views, or select a view
+:browse N [selectors]     navigate a live value's views
+:drop N                   release result N and newer results
+:history                  show source inputs and dependency status
+:edit N                   edit an input
+:replay N                 explicitly evaluate an input again
+:remove N                 preview removal and affected inputs
+:remove! N                apply the current removal preview
+:export &lt;file&gt;            export active declarations in replay order
+:export-transcript &lt;file&gt; export all source revisions
+
+Enter submits complete input; incomplete input continues on a new line.
+Ctrl-J inserts a newline; Alt-Enter forces submission for a diagnostic.
+Up/Down recall history; arrows, Home/End, Ctrl-A/E, Ctrl-W/K/Y edit.
+Ctrl-R searches history. Ctrl-_ undoes buffer changes.
+Tab completes the symbol at the cursor; F1 shows docs; F2 checks without
+executing. Feedback disappears when its source or cursor changes.
+Pasted newlines stay editable. Ctrl-C cancels; Ctrl-D exits an empty prompt.
+NO_COLOR disables highlighting.
+
+History persists at $METACARP_HISTORY, or under $XDG_STATE_HOME/metacarp
+(default $HOME/.local/state/metacarp). Loading history never evaluates it.
+Owned results have _1, _2, ... aliases; _ is the newest, with 32 live slots.
+Owned aliases borrow their values; scalar aliases copy. Use @ to copy an owner.
+Function and value revisions preserve unrelated native globals and live results.
+Historical values keep their published code until reset. Type, interface,
+foreign, and compile-time definition changes reset native state.
+Compiler failures preserve accepted definitions; runtime effects cannot roll
+back.
+Ctrl-C during execution discards native values and retains accepted source.
+Use :reinit to rebuild declarations explicitly; past expressions are not
+replayed.
+</code></pre>
+<p>Selectors for <code>:inspect</code> follow array indices, record fields, sum payloads,
+and closure captures: <code>:inspect N 1 field 0</code>. Display stops at 32 children, six
+levels, and 4,096 bytes; <code>:inspect N --offset 100 --count 20 --depth 3 --bytes 2048</code>
+pages through the rest.</p>
+<h3 id="editing">Editing</h3>
+<p>The keys are listed at the end of the help above. Completion, documentation,
+and highlighting come from the compiler’s own resolution and inference.</p>
+<p>History keeps up to 1,000 entries in <code>--history &lt;file&gt;</code>, <code>$METACARP_HISTORY</code>,
+or <code>$XDG_STATE_HOME/metacarp/history</code>. <code>--no-history</code> disables it. Loading
+history never evaluates it.</p>
+<h3 id="changing-definitions">Changing definitions</h3>
+<p>Replacing a definition, removing one, declaring a type or macro, and <code>:reset</code>
+release live results and reset native state; the REPL says when it does.
+Adding an unrelated function or value keeps them. An edit or removal never
+replays the side effects of earlier expressions; <code>:replay N</code> does that
+explicitly.</p>
+<p>A single macro form that expands to both declarations and runtime expressions
+is rejected. Split it into separate top-level forms.</p>
+<h3 id="custom-views">Custom views</h3>
+<p><code>:inspect</code> and gt4carp share <code>defview</code>:</p>
+<pre><code>(deftype Point [x Int y Int])
+
+(defview show-point [point Point]
+  (=&gt; (View.text)
+      (View.title @&quot;Coordinates&quot;)
+      (View.content (fmt &quot;point(%d, %d)&quot; @(Point.x point) @(Point.y point)))))
+</code></pre>
+<p><code>:inspect N --views</code> lists the views that apply to a value, and
+<code>:inspect N --view show-point</code> selects one.</p>
+<h3 id="limits">Limits</h3>
+<p>Recovering from a compiler error cannot undo runtime I/O, native crashes, or
+nontermination. Ctrl-C cancels editing, not running native code. A REPL input
+is ordinary native code in the REPL’s process.</p>
+            </div>
+        </div>
+    </body>
+</html>
