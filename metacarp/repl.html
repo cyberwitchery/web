@@ -24,13 +24,13 @@
                             </a>
                         </li>
                         <li>
-                            <a href="usage.html">
-                                usage
+                            <a href="install.html">
+                                install
                             </a>
                         </li>
                         <li>
-                            <a href="differences.html">
-                                differences
+                            <a href="compiler.html">
+                                compiler
                             </a>
                         </li>
                         <li>
@@ -39,13 +39,18 @@
                             </a>
                         </li>
                         <li>
-                            <a href="embedding.html">
-                                embedding
+                            <a href="library.html">
+                                library
                             </a>
                         </li>
                         <li>
-                            <a href="self-hosting.html">
-                                self-hosting
+                            <a href="differences.html">
+                                differences
+                            </a>
+                        </li>
+                        <li>
+                            <a href="development.html">
+                                development
                             </a>
                         </li>
                     </ul>
@@ -55,127 +60,99 @@
                 <h1>
                     repl
                 </h1>
-<p><code>metacarp</code> combines the compiler and a terminal REPL over the warm
-<a href="embedding.html#sessions">session</a> and the LLVM JIT. It needs macOS, LLVM,
-<code>clang</code>, and libedit.</p>
-<h3 id="building">Building</h3>
-<p>The REPL is built by metacarp, from a compiler rebuilt from current source:</p>
-<pre><code>carp -b --optimize main.carp
-./out/carp-compiler -c &quot;$CARP_DIR/core&quot; --optimize -b \
-  -o out/carp-compiler-next main.carp
-./out/carp-compiler-next -c &quot;$CARP_DIR/core&quot; --optimize -b \
-  -o out/metacarp main-metacarp.carp
+<p>the repl is a terminal program that is built on the compiler session and the llvm jit. what you define in it stays defined, every result has a type, and results stay available to later inputs. this page follows a session from its start to the point where something goes wrong, and lists all commands and keys at the end.</p>
+<h3 id="start">start</h3>
+<p>the repl is part of <code>metacarp</code>, so you build that first, as <a href="install.html">install</a> describes. it runs on macos and linux, and it needs the <code>clang</code> that belongs to the llvm that metacarp was built with.</p>
+<pre><code>./out/metacarp
 </code></pre>
-<h3 id="running">Running</h3>
-<p>With no arguments, <code>metacarp</code> opens the REPL against <code>$CARP_DIR/core</code>. File
-arguments compile as with <code>carp-compiler</code>, for example
-<code>metacarp -x program.carp</code>.</p>
-<pre><code>metacarp repl [--core &lt;dir&gt;] [--history &lt;file&gt; | --no-history]
-</code></pre>
-<p>Definitions persist, and every result is typed:</p>
-<pre><code>λ&gt; (defn twice [x] (Int.* 2 x))
+<p>without arguments, <code>metacarp</code> opens the repl with the core in <code>$CARP_DIR/core</code>, and <code>metacarp repl --core &lt;dir&gt;</code> uses another one. the prompt is <code>λ&gt;</code>. while you type, the repl completes names, highlights the input and shows documentation, and for all three it uses the compiler’s own resolution and inference.</p>
+<h3 id="a-session">a session</h3>
+<p>the repl answers a definition with its type, and an expression with its value. the easiest way to show that on a page is to feed the repl through a pipe, in which case it prints no prompts:</p>
+<pre><code>$ ./out/metacarp repl --no-history &lt;&lt;'EOF'
+(defn twice [x] (Int.* 2 x))
+(twice 21)
+(Int.+ _1 1)
+:type (twice 21)
+EOF
 twice : (Fn [Int] Int)
-λ&gt; :type (twice 21)
-Int
-λ&gt; (twice 21)
 42
-λ&gt; (Int.+ _1 1)
 43
+Int
 </code></pre>
-<p>The final non-Unit value of an input is kept in one of 32 live slots, under a
-numbered alias <code>_1</code>, <code>_2</code>, …; <code>_</code> names the newest. Owned values are borrowed,
-so use <code>@_1</code> when ownership is needed. Closures stay callable: <code>(@_1 42)</code>.</p>
-<h3 id="commands">Commands</h3>
-<pre><code>$ metacarp repl --help
-usage: metacarp repl [--core &lt;dir&gt;] [--history &lt;file&gt; | --no-history]
-
-Core defaults to $CARP_DIR/core. Requires macOS, LLVM, and clang.
-
-:help                     show commands
-:quit, :q                 exit
-:abort                    discard the current input or edit
-:reset                    clear definitions, native state, and live results
-:reinit                   discard native state and rebuild accepted declarations
-:defs                     list active definitions and types
-:type &lt;source&gt;            infer without executing
-:expand &lt;source&gt;          expand without committing
-:expand-1 &lt;source&gt;        expand one step
-:doc &lt;name&gt;               show documentation
-:complete &lt;prefix&gt;        list matching names and schemes
-:ownership &lt;name&gt;         show ownership actions
-:c [--full] [name]        inspect loaded C support artifacts
-:c-render &lt;source&gt;        render an alternate C-backend compilation
-:llvm [--deps|--full] [name]
-                          inspect published LLVM artifacts
-:results                  list live typed results
-:inspect N [selectors] [--offset N --count N --depth N --bytes N
-  --raw --views --view selector]
-                          inspect a live value, list its views, or select a view
-:browse N [selectors]     navigate a live value's views
-:drop N                   release result N and newer results
-:history                  show source inputs and dependency status
-:edit N                   edit an input
-:replay N                 explicitly evaluate an input again
-:remove N                 preview removal and affected inputs
-:remove! N                apply the current removal preview
-:export &lt;file&gt;            export active declarations in replay order
-:export-transcript &lt;file&gt; export all source revisions
-
-Enter submits complete input; incomplete input continues on a new line.
-Ctrl-J inserts a newline; Alt-Enter forces submission for a diagnostic.
-Up/Down recall history; arrows, Home/End, Ctrl-A/E, Ctrl-W/K/Y edit.
-Ctrl-R searches history. Ctrl-_ undoes buffer changes.
-Tab completes the symbol at the cursor; F1 shows docs; F2 checks without
-executing. Feedback disappears when its source or cursor changes.
-Pasted newlines stay editable. Ctrl-C cancels; Ctrl-D exits an empty prompt.
-NO_COLOR disables highlighting.
-
-History persists at $METACARP_HISTORY, or under $XDG_STATE_HOME/metacarp
-(default $HOME/.local/state/metacarp). Loading history never evaluates it.
-Owned results have _1, _2, ... aliases; _ is the newest, with 32 live slots.
-Owned aliases borrow their values; scalar aliases copy. Use @ to copy an owner.
-Function and value revisions preserve unrelated native globals and live results.
-Historical values keep their published code until reset. Type, interface,
-foreign, and compile-time definition changes reset native state.
-Compiler failures preserve accepted definitions; runtime effects cannot roll
-back.
-Ctrl-C during execution discards native values and retains accepted source.
-Use :reinit to rebuild declarations explicitly; past expressions are not
-replayed.
-</code></pre>
-<p>Selectors for <code>:inspect</code> follow array indices, record fields, sum payloads,
-and closure captures: <code>:inspect N 1 field 0</code>. Display stops at 32 children, six
-levels, and 4,096 bytes; <code>:inspect N --offset 100 --count 20 --depth 3 --bytes 2048</code>
-pages through the rest.</p>
-<h3 id="editing">Editing</h3>
-<p>The keys are listed at the end of the help above. Completion, documentation,
-and highlighting come from the compiler’s own resolution and inference.</p>
-<p>History keeps up to 1,000 entries in <code>--history &lt;file&gt;</code>, <code>$METACARP_HISTORY</code>,
-or <code>$XDG_STATE_HOME/metacarp/history</code>. <code>--no-history</code> disables it. Loading
-history never evaluates it.</p>
-<h3 id="changing-definitions">Changing definitions</h3>
-<p>Replacing a definition, removing one, declaring a type or macro, and <code>:reset</code>
-release live results and reset native state; the REPL says when it does.
-Adding an unrelated function or value keeps them. An edit or removal never
-replays the side effects of earlier expressions; <code>:replay N</code> does that
-explicitly.</p>
-<p>A single macro form that expands to both declarations and runtime expressions
-is rejected. Split it into separate top-level forms.</p>
-<h3 id="custom-views">Custom views</h3>
-<p><code>:inspect</code> and gt4carp share <code>defview</code>:</p>
+<p>the third input uses <code>_1</code>, which is the name the repl gave to the result of the second. <code>:type</code> in the fourth infers the type of an expression without running it.</p>
+<h3 id="results">results</h3>
+<p>the repl keeps the last value of every input, unless that value is <code>Unit</code>. it has 32 slots for such values, and each kept value gets a numbered alias, <code>_1</code>, <code>_2</code> and so on, while <code>_</code> always names the newest one. what you get when you use an alias depends on the type of the value. a scalar is copied into the expression that names it, and an owned value is borrowed, so you write <code>@_1</code> when you need a copy that you own. closures stay callable, as in <code>(@_1 42)</code>.</p>
+<p><code>:results</code> lists the values that are kept, and <code>:drop N</code> releases one of them together with everything newer. <code>:inspect N</code> shows a value with its type. it can also look inside a value and follow array indices, record fields, sum payloads and closure captures, as in <code>:inspect N 1 field 0</code>. so that large values stay manageable, it stops at 32 children, six levels of nesting and 4,096 bytes, and the options <code>--offset</code>, <code>--count</code>, <code>--depth</code> and <code>--bytes</code> let you page through the rest. <code>:browse N</code> opens the same value in a viewer that you navigate with the arrow keys.</p>
+<p>you can also define your own views of a type with <code>defview</code>, which the repl shares with <a href="https://github.com/carpentry-org/gt4carp">gt4carp</a>:</p>
 <pre><code>(deftype Point [x Int y Int])
 
 (defview show-point [point Point]
   (=&gt; (View.text)
-      (View.title @&quot;Coordinates&quot;)
-      (View.content (fmt &quot;point(%d, %d)&quot; @(Point.x point) @(Point.y point)))))
+      (View.title @"Coordinates")
+      (View.content (fmt "point(%d, %d)" @(Point.x point) @(Point.y point)))))
 </code></pre>
-<p><code>:inspect N --views</code> lists the views that apply to a value, and
-<code>:inspect N --view show-point</code> selects one.</p>
-<h3 id="limits">Limits</h3>
-<p>Recovering from a compiler error cannot undo runtime I/O, native crashes, or
-nontermination. Ctrl-C cancels editing, not running native code. A REPL input
-is ordinary native code in the REPL’s process.</p>
+<p><code>:inspect N --views</code> then lists the views that apply to a value, and <code>:inspect N --view show-point</code> selects one of them.</p>
+<h3 id="definitions">definitions</h3>
+<p>you change a definition by entering it again. when you replace a function or a value, unrelated native globals and the results you have kept stay as they are. when you change a type, an interface, a foreign declaration or compile-time code, the repl has to reset native state, and it tells you when it does.</p>
+<p>the repl keeps a history of the inputs of a session, including the ones that failed, and <code>:history</code> lists it. <code>:edit N</code> reopens an input for editing. <code>:remove N</code> shows what removing an input would affect, and <code>:remove! N</code> then removes it. neither editing nor removing runs earlier expressions again, so their effects do not happen a second time, and <code>:replay N</code> is there for when you do want that. <code>:export &lt;file&gt;</code> writes the definitions that are currently active to a file, in an order in which they load again.</p>
+<h3 id="generated-code">generated code</h3>
+<p>the repl can show you what the compiler made of your code. <code>:ownership &lt;name&gt;</code> shows the moves, borrows and deletes that were planned for a definition, and <code>:llvm</code> shows the llvm ir of the last input, or of a definition if you name one. inputs run through llvm, but some of the code that supports them is generated as c, such as templates, abi adapters and allocation helpers, and <code>:c</code> shows that part. if you want to see what the c backend would emit for a piece of source instead, <code>:c-render &lt;source&gt;</code> renders it without running it.</p>
+<h3 id="errors-and-crashes">errors and crashes</h3>
+<p>a compiler error leaves the definitions that were already accepted as they were. your code does not run in the repl’s own process but in a worker, so when it crashes, or when you press ctrl-c while it runs, the repl stops the worker and returns to the prompt. the native values are lost at that point, but the accepted source and the history are not, and <code>:reinit</code> rebuilds the definitions in a fresh worker without running past expressions again. what cannot be recovered is i/o that a program has already done.</p>
+<h3 id="commands">commands</h3>
+<p>these are the commands of the repl. <code>metacarp repl --help</code> prints the same list.</p>
+<pre><code>:help                         show commands
+:quit, :q                     exit
+:abort                        discard the current input or edit
+:reset                        clear definitions, native state, and live
+                              results
+:reinit                       discard native state and rebuild accepted
+                              declarations
+:defs                         list active definitions and types
+:type &lt;source&gt;                infer without executing
+:expand &lt;source&gt;              expand without committing
+:expand-1 &lt;source&gt;            expand one step
+:doc &lt;name&gt;                   show documentation
+:complete &lt;prefix&gt;            list matching names and schemes
+:ownership &lt;name&gt;             show ownership actions
+:c [--full] [name]            inspect loaded c support artifacts
+:c-render &lt;source&gt;            render an alternate c-backend compilation
+:llvm [--deps|--full] [name]  inspect published llvm artifacts
+:results                      list live typed results
+:inspect N [selectors]        inspect a live value, list its views, or
+                              select a view
+:browse N [selectors]         navigate a live value's views
+:drop N                       release result N and newer results
+:history                      show source inputs and dependency status
+:edit N                       edit an input
+:replay N                     explicitly evaluate an input again
+:remove N                     preview removal and affected inputs
+:remove! N                    apply the current removal preview
+:export &lt;file&gt;                export active declarations in replay order
+:export-transcript &lt;file&gt;     export all source revisions
+</code></pre>
+<h3 id="keys">keys</h3>
+<pre><code>enter                                 submit complete input; continue
+                                      incomplete input
+ctrl-j                                insert an indented newline
+alt-enter                             force submission, including malformed
+                                      input
+up / down                             recall history and restore the current
+                                      draft
+left / right, home / end, ctrl-a / e  move the cursor
+alt-b / f, ctrl-w / k / y             word movement, kill, and yank
+ctrl-r                                search history
+ctrl-_                                undo buffer changes
+tab                                   complete the whole symbol around the
+                                      cursor
+f1                                    show documentation for that symbol
+f2                                    check the buffer without committing or
+                                      executing
+ctrl-c                                cancel input or an edit
+ctrl-d                                exit at an empty prompt; delete at the
+                                      cursor otherwise
+</code></pre>
+<p>the repl also keeps up to 1,000 entries of input history across sessions. they go to the file named by <code>--history &lt;file&gt;</code> or <code>$METACARP_HISTORY</code>, and to <code>$XDG_STATE_HOME/metacarp/history</code> otherwise, and <code>--no-history</code> turns this off. the history is only loaded so that you can recall it, and is never evaluated.</p>
             </div>
         </div>
     </body>

@@ -1,0 +1,174 @@
+<!DOCTYPE HTML>
+
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>compiler · metacarp</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <div class="content">
+            <div class="logo">
+                <a href="https://github.com/cyberwitchery/metacarp">
+                    <img src="">
+                </a>
+                <div class="title">
+                    metacarp
+                </div>
+                <div class="index">
+                    <ul>
+                        <li>
+                            <a href="index.html">
+                                overview
+                            </a>
+                        </li>
+                        <li>
+                            <a href="install.html">
+                                install
+                            </a>
+                        </li>
+                        <li>
+                            <a href="compiler.html">
+                                compiler
+                            </a>
+                        </li>
+                        <li>
+                            <a href="repl.html">
+                                repl
+                            </a>
+                        </li>
+                        <li>
+                            <a href="library.html">
+                                library
+                            </a>
+                        </li>
+                        <li>
+                            <a href="differences.html">
+                                differences
+                            </a>
+                        </li>
+                        <li>
+                            <a href="development.html">
+                                development
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div>
+                <h1>
+                    compiler
+                </h1>
+<p>this page describes <code>metacarp</code> on the command line. it starts with compiling and running a program and with choosing a backend, then explains where the compiler looks for code, and then covers the less common things it can produce. the complete list of options is at the end.</p>
+<h3 id="compile-and-run">compile and run</h3>
+<p><code>-x</code> compiles a program, builds an executable from it, and runs it:</p>
+<pre><code>$ ./out/metacarp -x examples/squares.carp
+sum of squares of the even numbers in 1..10 = 220
+</code></pre>
+<p><code>-b</code> builds the executable without running it, and <code>-o</code> says where it should go. if you pass neither <code>-b</code> nor <code>-x</code>, metacarp prints the c it generated, or writes it to the file that <code>-o</code> names.</p>
+<p>two options change how the executable is built. <code>--optimize</code> builds it with <code>clang -O3 -D NDEBUG</code>. <code>-g</code> applies to <code>-b</code>, and builds the executable with debug information and without optimization, and keeps the generated c next to the binary, so that a debugger can show the code it is running.</p>
+<h3 id="backends">backends</h3>
+<p>metacarp has two backends. the c backend is the default: it emits c and leaves the rest to clang. <code>--emit llvm</code> selects the llvm backend instead. on its own it writes textual ir, and together with <code>-b</code> or <code>-x</code> it builds a native executable:</p>
+<pre><code>./out/metacarp --emit llvm -o squares.ll examples/squares.carp
+./out/metacarp --emit llvm -x examples/squares.carp
+</code></pre>
+<h3 id="where-code-comes-from">where code comes from</h3>
+<p>besides its own files, a program uses code from two places: the standard library, which carp calls core, and packages.</p>
+<p>metacarp finds core the way the reference does. it uses <code>--core &lt;dir&gt;</code> if you pass it, and <code>$CARP_DIR/core</code> otherwise. <code>--no-core</code> skips loading core altogether, which works for programs that use nothing from it:</p>
+<pre><code>$ ./out/metacarp --no-core examples/hello.carp \
+    | clang -x c -I "$CARP_DIR/core" -o hello -
+$ ./hello
+OK
+</code></pre>
+<p><code>-b</code> and <code>-x</code> need core even with <code>--no-core</code>, because linking uses the runtime headers that ship with it.</p>
+<p><code>load</code> also resolves names like the reference does: first as given, then relative to the file that contains the <code>load</code>, and then in core. git references are fetched into <code>~/.cache/carp/libs</code> the first time they are loaded.</p>
+<p>when you work on a package and on a program that uses it at the same time, <code>--package-override &lt;git-reference&gt;=&lt;source.carp&gt;</code> makes metacarp use a local file in place of the package for one run. <code>CARP_PACKAGE_OVERRIDES</code> can hold a list of such overrides, one per line.</p>
+<h3 id="project-configuration">project configuration</h3>
+<p><code>Project.config</code> and <code>Project.get-config</code> take the same keys and defaults as in the reference, but metacarp only acts on some of them:</p>
+<ul>
+<li><code>title</code> and <code>output-directory</code> decide where <code>-b</code> puts the executable. it writes <code>&lt;output-directory&gt;/&lt;title&gt;</code>, which is <code>out/Untitled</code> unless you set them or pass <code>-o</code>.</li>
+<li><code>cflag</code>, <code>libflag</code> and <code>pkgconfigflag</code> reach clang, together with what <code>add-cflag</code>, <code>add-lib</code> and <code>add-pkg</code> add.</li>
+</ul>
+<p>the other keys are stored and can be read back, but they change nothing.</p>
+<h3 id="building-a-library">building a library</h3>
+<p><code>--library</code> emits a c translation unit without <code>main</code>, from which you can build a shared or a static library. its roots are the public definitions of the input file, and private helpers come along when a root uses them. a public definition that cannot be compiled on its own, such as a generic function, is an error. so is a top-level expression that does something, because nothing would ever run it. globals are initialized in a constructor that runs when the library is loaded, and <code>System.args</code> is empty.</p>
+<p>only the roots are exported. everything else that the unit defines is <code>static</code>, so two carp libraries in one program keep their own code and data. core’s c headers, and any c that the library includes, still define functions of their own, though. for a shared library you can keep those inside it by building with <code>-fvisibility=hidden</code>. static archives have no such switch, and two of them in one program clash on what those headers define.</p>
+<h3 id="output-for-tools">output for tools</h3>
+<p>metacarp can print what it found out about a program instead of compiling it. <code>--annotate</code> prints the inferred types of definitions, top-level expressions and locals as json. for <code>examples/simple.carp</code>, the two definitions the file makes itself come out like this:</p>
+<pre><code>$ ./out/metacarp --no-core --annotate examples/simple.carp \
+    | jq -c '.definitions[] | select(.name=="twice" or .name=="choose")'
+{"name":"twice","type":"(Fn [Int] Int)"}
+{"name":"choose","type":"(Fn [Bool Int Int] Int)"}
+</code></pre>
+<p><code>--ownership</code> prints the plan of moves, borrows and deletes in the same way. in this example the plan has one entry, which says that <code>s</code> is deleted inside <code>greet</code>:</p>
+<pre><code>$ cat greet.carp
+(defn greet [name]
+  (let [s (String.append "hello, " name)]
+    (IO.println &amp;s)))
+$ ./out/metacarp --ownership greet.carp | jq .
+{
+  "ownership": [
+    {
+      "owner": "greet",
+      "signature": "(Fn [(Ref String)] Unit)",
+      "action": "delete",
+      "binding": "s",
+      "target": "",
+      "type": "String",
+      "seq": 0
+    }
+  ]
+}
+</code></pre>
+<p>each run with one of these options starts from nothing. an editor that asks these questions again and again while the source changes is better served by a <a href="library.html#sessions">session</a>, which keeps core loaded between questions.</p>
+<h3 id="options">options</h3>
+<p>this is the complete list of options, as <code>metacarp --help</code> prints it:</p>
+<pre><code>$ ./out/metacarp --help
+metacarp — a self-hosting Carp compiler (Carp → C)
+
+usage:
+  metacarp [options] &lt;source.carp&gt;
+
+options:
+  -b, --build           compile to an executable instead of C (needs Core)
+  -x, --execute         compile to an executable and run it (needs Core)
+  -c, --core &lt;dir&gt;      compile against the Carp standard library in &lt;dir&gt;
+                        (default: $CARP_DIR/core)
+  -o, --output &lt;file&gt;   output path — the C file, or the executable under -b
+                        (default under -b: &lt;output-directory&gt;/&lt;title&gt;
+                        from Project.config, out/Untitled unless set)
+  --emit c|llvm         the backend (llvm only in metacarp); llvm without
+                        -b/-x writes textual IR
+  --optimize            build -b/-x executables with clang -O3 -D NDEBUG
+  --log-memory          build -b/-x executables with LOG_MEMORY, so
+                        Debug.memory-balance counts allocations
+  -g, --debug           build -b executables with debug info and no
+                        optimization, keeping the C beside the binary
+  --annotate            emit the inferred types of definitions, top-level
+                        expressions and locals as JSON
+  --ownership           emit the move/borrow/delete plan as JSON
+  --library             emit a C translation unit without main (needs Core)
+  --no-core             skip the implicit Core load; with a Core directory,
+                        (load "X.carp") directives still resolve there
+  --package-override &lt;git-reference&gt;=&lt;source.carp&gt;
+                        use a local package source for this invocation
+                        CARP_PACKAGE_OVERRIDES supplies newline-separated defaults
+  -h, --help            show this help and exit
+  -v, --version         show version and exit
+
+with no -b/-x the C translation unit is written to stdout (or -o). Core is the
+standard library the source may use (Array, String, IO, …); it also holds the
+runtime headers clang needs. It is --core, else $CARP_DIR/core, and one of them
+is required unless --no-core is given. diagnostics go to stderr.
+
+REPL:
+  metacarp              open the terminal REPL
+  metacarp repl [options]
+                        --core &lt;dir&gt;, --history &lt;file&gt;, --no-history
+  metacarp repl --help   show REPL commands and key bindings
+</code></pre>
+            </div>
+        </div>
+    </body>
+</html>

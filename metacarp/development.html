@@ -1,0 +1,158 @@
+<!DOCTYPE HTML>
+
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>development · metacarp</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <div class="content">
+            <div class="logo">
+                <a href="https://github.com/cyberwitchery/metacarp">
+                    <img src="">
+                </a>
+                <div class="title">
+                    metacarp
+                </div>
+                <div class="index">
+                    <ul>
+                        <li>
+                            <a href="index.html">
+                                overview
+                            </a>
+                        </li>
+                        <li>
+                            <a href="install.html">
+                                install
+                            </a>
+                        </li>
+                        <li>
+                            <a href="compiler.html">
+                                compiler
+                            </a>
+                        </li>
+                        <li>
+                            <a href="repl.html">
+                                repl
+                            </a>
+                        </li>
+                        <li>
+                            <a href="library.html">
+                                library
+                            </a>
+                        </li>
+                        <li>
+                            <a href="differences.html">
+                                differences
+                            </a>
+                        </li>
+                        <li>
+                            <a href="development.html">
+                                development
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div>
+                <h1>
+                    development
+                </h1>
+<p>this page is for working on metacarp itself. it describes how metacarp builds itself, the fixed point it has to reach when it does, the checks that ci runs, the benchmarks, and where the parts of the compiler are.</p>
+<h3 id="building">building</h3>
+<p>after the first build, which <a href="install.html#build">install</a> describes, metacarp is built by metacarp:</p>
+<pre><code>./scripts/run-assurance.sh bootstrap
+</code></pre>
+<p>this builds <code>out/metacarp</code> from the current source. it uses a seed to do so, which is a metacarp from an earlier build: <code>CARP_SEED_COMPILER</code> if that is set, and otherwise the <code>out/metacarp</code> that is already there. the reference compiler is only used when there is no seed, or when the seed is too old to build the current source.</p>
+<h3 id="the-fixed-point">the fixed point</h3>
+<p>metacarp has to compile itself to the same result, however many times you repeat it:</p>
+<pre><code>./out/metacarp -o gen1.c main.carp            # generation 1 emits itself
+./out/metacarp -b -o gen2 main.carp           # and builds generation 2
+./gen2 -o gen2.c main.carp                    # generation 2 emits itself
+cmp gen1.c gen2.c
+</code></pre>
+<p><code>scripts/check-fixed-point.sh</code> does this. it also builds generation 2 as strict c99 and runs a program that generation 2 compiled. the release archives contain a generation 2 compiler that was built after this check had passed.</p>
+<h3 id="checks">checks</h3>
+<p><code>./scripts/run-assurance.sh</code> runs what ci runs, in groups:</p>
+<ul>
+<li><code>phase</code> runs <a href="https://github.com/carpentry-org/angler">angler</a> and <a href="https://github.com/carpentry-org/carp-fmt">carp-fmt</a>, and then the test suite of every phase and of the session.</li>
+<li><code>self</code> runs the reference compiler’s test suite through metacarp, and then the fixed point, a leak check on generation 2, a comparison of macro expansion against the reference, and the linkage test for <code>--library</code>.</li>
+<li><code>sanitize</code> runs the reference’s suite again, with every generated program built under addresssanitizer.</li>
+<li><code>llvm</code> runs the llvm backend’s tests, and requires its memory fixtures to balance under both backends.</li>
+</ul>
+<p>without an argument it runs <code>phase</code> and <code>self</code>. <code>./scripts/check-repl.sh</code> runs the repl’s tests, including the ones that type into a real terminal. the header of each script lists the environment variables it reads.</p>
+<h3 id="benchmarks">benchmarks</h3>
+<p><code>bench/compiler-generations.sh</code> times the reference, generation 1 and generation 2 on the same job, which is generating c for <code>bootstrap.carp</code>, and reports wall time, user time and peak memory. <code>bench/nbody-codegen.sh</code> compares the n-body benchmark against the reference: the output has to match exactly, and the script reports the runtime of both.</p>
+<h3 id="where-things-are">where things are</h3>
+<p>four files at the top of the repository are entry points:</p>
+<ul>
+<li><code>metacarp.carp</code> is the compiler as a library, and it is the file that a git load of the repository reads.</li>
+<li><code>main.carp</code> is the program <code>metacarp</code>, which is the compiler with both backends and the repl.</li>
+<li><code>bootstrap.carp</code> is <code>main.carp</code> without the llvm backend and the repl. the reference compiler can build it, and it is only there to build <code>main.carp</code> from a fresh checkout.</li>
+<li><code>gt.carp</code> is what a glamorous toolkit session loads: the compiler, the session layer and the views over both.</li>
+</ul>
+<p>source goes through the phases of the compiler in this order:</p>
+<svg viewBox="0 0 470 496" width="470" height="496" role="img" aria-labelledby="phases-title">
+<title id="phases-title">the compiler phases in order: source files go through carp-module, carp-surface, carp-expand, carp-resolve, carp-derive, carp-infer, carp-specialize, carp-ownership and carp-backend, which emits c and also feeds carp-llvm-backend, which emits llvm ir and serves the session jit. carp-frontend runs carp-expand through carp-infer as one step.</title>
+<defs><marker id="phases-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<g font-size="14" text-anchor="middle">
+<text x="115" y="16">source files</text>
+<path d="M115 24 L115 38" fill="none" stroke="#000" marker-end="url(#phases-arrow)"/>
+<rect x="20" y="40" width="190" height="30" fill="#f1f1f1"/>
+<text x="115" y="60">carp-module</text>
+<rect x="20" y="84" width="190" height="30" fill="#f1f1f1"/>
+<text x="115" y="104">carp-surface</text>
+<rect x="20" y="128" width="190" height="30" fill="#f1f1f1"/>
+<text x="115" y="148">carp-expand</text>
+<rect x="20" y="172" width="190" height="30" fill="#f1f1f1"/>
+<text x="115" y="192">carp-resolve</text>
+<rect x="20" y="216" width="190" height="30" fill="#f1f1f1"/>
+<text x="115" y="236">carp-derive</text>
+<rect x="20" y="260" width="190" height="30" fill="#f1f1f1"/>
+<text x="115" y="280">carp-infer</text>
+<rect x="20" y="304" width="190" height="30" fill="#f1f1f1"/>
+<text x="115" y="324">carp-specialize</text>
+<rect x="20" y="348" width="190" height="30" fill="#f1f1f1"/>
+<text x="115" y="368">carp-ownership</text>
+<rect x="20" y="392" width="190" height="30" fill="#f1f1f1"/>
+<text x="115" y="412">carp-backend</text>
+<path d="M115 70 L115 82" fill="none" stroke="#000" marker-end="url(#phases-arrow)"/>
+<path d="M115 114 L115 126" fill="none" stroke="#000" marker-end="url(#phases-arrow)"/>
+<path d="M115 158 L115 170" fill="none" stroke="#000" marker-end="url(#phases-arrow)"/>
+<path d="M115 202 L115 214" fill="none" stroke="#000" marker-end="url(#phases-arrow)"/>
+<path d="M115 246 L115 258" fill="none" stroke="#000" marker-end="url(#phases-arrow)"/>
+<path d="M115 290 L115 302" fill="none" stroke="#000" marker-end="url(#phases-arrow)"/>
+<path d="M115 334 L115 346" fill="none" stroke="#000" marker-end="url(#phases-arrow)"/>
+<path d="M115 378 L115 390" fill="none" stroke="#000" marker-end="url(#phases-arrow)"/>
+<path d="M115 422 L115 456" fill="none" stroke="#000" marker-end="url(#phases-arrow)"/>
+<text x="115" y="474">c</text>
+<path d="M210 407 L258 407" fill="none" stroke="#000" marker-end="url(#phases-arrow)"/>
+<rect x="260" y="392" width="190" height="30" fill="#f1f1f1"/>
+<text x="355" y="412">carp-llvm-backend</text>
+<path d="M355 422 L355 456" fill="none" stroke="#000" marker-end="url(#phases-arrow)"/>
+<text x="355" y="474">llvm ir, session jit</text>
+<path d="M218 128 L224 128 L224 290 L218 290" fill="none" stroke="#000"/>
+<text x="236" y="214" text-anchor="start">carp-frontend</text>
+</g>
+</svg>
+<p>each phase has its own directory, tests and readme. this is what they do:</p>
+<pre><code>carp-module        loading: load order and git references
+carp-surface       parsing that loses nothing of the source text
+carp-expand        macro expansion, with carp-ct-env and carp-ct-eval
+                   running compile-time code
+carp-resolve       name resolution into the core representation (carp-ir)
+carp-derive        generated declarations, such as accessors and copies
+carp-infer         type inference (carp-types)
+carp-specialize    interface selection and monomorphization
+carp-ownership     ownership planning and borrow checking
+carp-backend       lowering, and c emission (carp-c-abi for names)
+carp-llvm-backend  llvm emission and the session jit
+</code></pre>
+<p><code>carp-frontend</code>, which the diagram shows next to the phases it covers, runs expansion through inference as one step, and <code>carp-session</code> keeps its result in memory for editors and notebooks. <code>carp-repl</code> is the terminal repl, and <code>carp-views</code> is the view model that it shares with glamorous toolkit. <code>carp-ct-types</code> and <code>carp-ct-infer</code> are experiments in typing compile-time code, and nothing in the compiler calls them.</p>
+<p>the repository has two longer documents on the internals. <a href="https://github.com/cyberwitchery/metacarp/blob/main/docs/compiler-architecture.md">compiler architecture</a> describes how the phases hand work to each other, and <a href="https://github.com/cyberwitchery/metacarp/blob/main/docs/invariants.md">invariants</a> lists what has to stay true for the compiler to be correct.</p>
+            </div>
+        </div>
+    </body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE HTML>
+
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>library · metacarp</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <div class="content">
+            <div class="logo">
+                <a href="https://github.com/cyberwitchery/metacarp">
+                    <img src="">
+                </a>
+                <div class="title">
+                    metacarp
+                </div>
+                <div class="index">
+                    <ul>
+                        <li>
+                            <a href="index.html">
+                                overview
+                            </a>
+                        </li>
+                        <li>
+                            <a href="install.html">
+                                install
+                            </a>
+                        </li>
+                        <li>
+                            <a href="compiler.html">
+                                compiler
+                            </a>
+                        </li>
+                        <li>
+                            <a href="repl.html">
+                                repl
+                            </a>
+                        </li>
+                        <li>
+                            <a href="library.html">
+                                library
+                            </a>
+                        </li>
+                        <li>
+                            <a href="differences.html">
+                                differences
+                            </a>
+                        </li>
+                        <li>
+                            <a href="development.html">
+                                development
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div>
+                <h1>
+                    library
+                </h1>
+<p>the compiler is written as a set of carp libraries, and a carp program can load them to compile source itself. this page starts with compiling a single string, and then describes sessions and the jit, which are meant for programs that keep a compiler running, such as editors and notebooks.</p>
+<h3 id="loading">loading</h3>
+<p><code>metacarp.carp</code> is the compiler as a library, and you load it from a checkout of the repository. it pulls in its own dependencies as git references, which are fetched the first time they are loaded: <code>carp-reader</code>, <code>strbuf</code> and <code>rc</code>, and <code>llvm</code> if you use the llvm backend.</p>
+<h3 id="compiling-a-string">compiling a string</h3>
+<p><code>CarpCompiler.compile-source</code> takes a string of source and compiles it to a c translation unit, without core. it returns a <code>Result</code>. in the error case, the <code>CompileError</code> carries the phase that rejected the program and a message, so that the caller can decide how to report it:</p>
+<pre><code>(load "metacarp.carp")
+
+(def program "(register int-inc (Fn [Int] Int) \"int_inc\")
+(defn twice [x] (int-inc (int-inc x)))
+(twice 20)")
+
+(defn main []
+  (match (CarpCompiler.compile-source program)
+    (Result.Success c) (IO.print &amp;c)
+    (Result.Error e)
+      (IO.errorln
+        &amp;(fmt "%s: %s" (CompileError.phase &amp;e) (CompileError.message &amp;e)))))
+</code></pre>
+<p>this program prints the whole translation unit. the part of it that was generated from the three lines of source looks like this:</p>
+<pre><code>int C5_twice__F1_1_IZ1_I(int x) {
+  return int_inc(int_inc(x));
+}
+
+int main(int argc, char** argv) {
+  carp_init_globals(argc, argv);
+  C5_twice__F1_1_IZ1_I(20);
+  return 0;
+}
+</code></pre>
+<p>there are related entry points for other situations. <code>CarpCompiler.compile-sources</code> compiles from several sources that are held in memory. <code>CarpCompiler.lower-source</code> stops before c is rendered, which is what another backend needs. <code>CarpCompiler.compile-inferred-library-roots</code> compiles without a <code>main</code> and exports only the roots it is given, as <code>--library</code> does on the command line.</p>
+<h3 id="sessions">sessions</h3>
+<p>compiling from scratch means loading and checking core every time, which takes too long for a program that asks many small questions. <code>carp-session</code> is made for that case. <code>Session.create</code> loads and checks core once. the definitions that you commit on top of it stay, and a cell is checked against core and those definitions without being committed itself:</p>
+<pre><code>(load "carp-session/carp-session.carp")
+
+(defn main []
+  (match (Session.create
+          &amp;(String.append &amp;(Maybe.unsafe-from (IO.getenv "CARP_DIR")) "/core"))
+    (Result.Success session)
+      (let-do [twice (SourceInput.init @"twice"
+                                       @"(defn twice [x] (* 2 x))")
+               cell (SourceInput.init @"cell" @"(twice 21)")]
+        (ignore (Session.upsert &amp;session &amp;twice))
+        (match (Session.infer-cell &amp;session &amp;cell)
+          (Result.Success report)
+            (IO.println
+              (SessionTypedEntity.type
+                (Array.unsafe-first (CellReport.forms &amp;report))))
+          (Result.Error d) (IO.errorln (Diagnostic.message &amp;d))))
+    (Result.Error d) (IO.errorln (Diagnostic.message &amp;d))))
+</code></pre>
+<p>this program commits the definition of <code>twice</code>, checks the cell <code>(twice 21)</code> against it, and prints the type of the cell, which is <code>Int</code>.</p>
+<p>the rest of the session api falls into three groups:</p>
+<ul>
+<li><code>Session.upsert</code>, <code>Session.upsert-input</code>, <code>Session.remove</code>, <code>Session.remove-input</code> and <code>Session.definitions</code> commit, remove and list definitions. a change is rebuilt before it is committed, and its dependents are rebuilt with it, so a change that fails leaves the previous state in place. <code>Session.reset</code> drops every committed definition and keeps core.</li>
+<li><code>Session.infer-cell</code> checks a cell, <code>Session.emit-cell</code> emits an executable c translation unit for it, and <code>Session.lower-cell</code> stops before c, for the benefit of other backends.</li>
+<li><code>Session.complete</code>, <code>Session.doc</code>, <code>Session.expand</code>, <code>Session.expand-1</code> and <code>Session.ownership</code> answer the questions that an editor asks.</li>
+</ul>
+<p>a definition that arrived as part of a larger input belongs to that input, which is why it is replaced or removed with <code>upsert-input</code> and <code>remove-input</code> and not by its name.</p>
+<p>on an apple arm64 machine, creating a session takes about 1.9 seconds, and checking a small cell then takes about 38 ms.</p>
+<p>a session does not communicate with anything by itself, and the program that hosts it decides how requests reach it. the <a href="repl.html">repl</a> is one such host. <a href="https://github.com/carpentry-org/gt4carp">gt4carp</a> is another, and it loads <code>gt.carp</code>, which combines the compiler, the session and the views over both.</p>
+<h3 id="the-jit">the jit</h3>
+<p>a session checks code, but it does not run it. <code>carp-llvm-backend/carp-session-jit.carp</code> adds that. it keeps an llvm context and an orc jit next to a session, and <code>SessionJit.run-cell</code> checks a cell, lowers it, compiles it and runs it in the current process. each cell only adds the symbols that are not published yet, so definitions, globals and their storage survive from one cell to the next. if a module fails to publish, it is removed again.</p>
+<p><code>SessionJit.upsert</code>, <code>SessionJit.upsert-input</code> and <code>SessionJit.remove</code> change definitions and drop the native code that depended on them. <code>SessionJit.compile-f32-function</code> is a narrower entry point, which returns the address of a named <code>(Fn [Float] Float)</code> definition, and it is what the <a href="https://blog.veitheller.de/Metacarp_Makes_Some_Noise.html">audio plugin</a> calls.</p>
+<p>on an apple arm64 machine and with the real core, the first cell takes about 1.1 seconds and a warm cell about 63 ms. compiling the same cell to c and building it with clang takes about 380 ms.</p>
+            </div>
+        </div>
+    </body>
+</html>

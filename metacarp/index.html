@@ -24,13 +24,13 @@
                             </a>
                         </li>
                         <li>
-                            <a href="usage.html">
-                                usage
+                            <a href="install.html">
+                                install
                             </a>
                         </li>
                         <li>
-                            <a href="differences.html">
-                                differences
+                            <a href="compiler.html">
+                                compiler
                             </a>
                         </li>
                         <li>
@@ -39,13 +39,18 @@
                             </a>
                         </li>
                         <li>
-                            <a href="embedding.html">
-                                embedding
+                            <a href="library.html">
+                                library
                             </a>
                         </li>
                         <li>
-                            <a href="self-hosting.html">
-                                self-hosting
+                            <a href="differences.html">
+                                differences
+                            </a>
+                        </li>
+                        <li>
+                            <a href="development.html">
+                                development
                             </a>
                         </li>
                     </ul>
@@ -55,48 +60,24 @@
                 <h1>
                     metacarp
                 </h1>
-<p>A self-hosting compiler for <a href="https://github.com/carp-lang/Carp">Carp</a>, written
-in Carp.</p>
-<p>Metacarp compiles the existing language and its standard library: macros,
-Hindley-Milner inference, interfaces, monomorphization, pattern matching,
-closures, and the ownership and borrow rules. It compiles itself, and the
-result compiles it again to byte-identical C. Both generations pass the
-reference compiler’s test suite of 154 entries.</p>
-<p>Besides the C backend, it has an LLVM backend, a warm compiler session for
-notebooks and editors, a persistent JIT on top of that session, and a terminal
-REPL. The compiler phases are separate libraries that can be used on their own.</p>
-<p>It is not a drop-in replacement for the reference compiler yet. See
-<a href="differences.html">differences</a>.</p>
-<h3 id="installation">Installation</h3>
-<p><a href="https://github.com/cyberwitchery/metacarp/releases">Releases</a> ship the C
-compiler for Linux x86-64 and macOS arm64. Each archive holds the self-built
-binary, the Carp core it was built against, and a provenance file:</p>
-<pre><code>tar xzf carp-compiler-0.0.3-darwin-aarch64.tar.gz
-cd carp-compiler-0.0.3-darwin-aarch64
-./bin/carp-compiler -x -c core program.carp
-</code></pre>
-<p>The LLVM driver and the REPL are not in the archives. To build from source,
-you need the reference compiler and <code>clang</code>:</p>
-<pre><code>git clone https://github.com/cyberwitchery/metacarp
-cd metacarp
-carp -b --optimize main.carp        # out/carp-compiler
-</code></pre>
-<p>The LLVM driver additionally needs LLVM 21 or later, with development headers
-and a linkable <code>libLLVM</code>:</p>
-<pre><code>carp -b --optimize main-llvm.carp   # out/carp-compiler-llvm
-</code></pre>
-<p>The REPL is built by metacarp itself; see <a href="repl.html">repl</a>.</p>
-<h3 id="usage">Usage</h3>
-<pre><code>$ carp-compiler -x -c &quot;$CARP_DIR/core&quot; examples/squares.carp
-sum of squares of the even numbers in 1..10 = 220
-</code></pre>
-<p>The <a href="usage.html">usage</a> page lists every option.</p>
-<h3 id="further-reading">Further reading</h3>
+<p>metacarp is a compiler for <a href="https://github.com/carp-lang/Carp">carp</a>, written in carp.</p>
+<p>carp is a statically typed lisp without a garbage collector. it infers types, manages memory through ownership and borrowing, and compiles to c. its reference compiler is written in haskell, and metacarp is a second compiler for the same language and the same standard library, written in carp itself.</p>
+<p>the same code serves three purposes. you can run it from the command line as a compiler, you can use it as a repl, and you can load it as a library into a program that needs a compiler inside it, which is what an editor or a notebook does. this page describes each of the three briefly, and the pages linked from it go into the details. if you would rather try it first, <a href="install.html">install</a> explains how to build it.</p>
+<h3 id="the-compiler">the compiler</h3>
+<p>on the command line, <code>metacarp</code> reads carp source and emits either c or llvm ir. you can have it stop there, or let it build an executable and run it right away. it can also print what it found out about a program as json, namely the inferred types and the plan of moves, borrows and deletes, so that other tools do not have to work these out a second time. the <a href="compiler.html">compiler</a> page covers the command line.</p>
+<h3 id="the-repl">the repl</h3>
+<p>when you start <code>metacarp</code> without arguments, it opens a repl in the terminal. definitions stay around between inputs, and so do results: every result has a type and gets a name, so that a later input can refer to it. the repl completes and documents names with the help of the compiler’s own analysis, it can show the code that was generated for a definition, and it lets you edit or remove inputs that you entered earlier. your code runs in a separate process, so a crash in it does not end the session. the <a href="repl.html">repl</a> page walks through a session.</p>
+<h3 id="the-library">the library</h3>
+<p>the compiler is written as a set of carp libraries, one for each phase, and a carp program can load them. in the simplest case such a program hands the compiler a string of source and gets c back. for programs that keep a compiler running there is a session, which holds the checked standard library in memory, accepts definitions one at a time, and answers questions about types, ownership and completion while those definitions change. a jit can sit on top of a session and keep compiled definitions from one cell to the next. the repl is built on the session and the jit, and so is <a href="https://github.com/carpentry-org/gt4carp">gt4carp</a>, which brings carp into glamorous toolkit. the <a href="library.html">library</a> page shows how to use them.</p>
+<h3 id="the-reference">metacarp and the reference compiler</h3>
+<p>metacarp is tested against the reference compiler, and the reference’s own test suite passes when it is run through metacarp. the two still do not behave identically, which is why metacarp is not a drop-in replacement yet: its error messages are worded differently, it rejects one kind of program that the reference accepts, and it cannot cross-compile. the <a href="differences.html">differences</a> page lists these in detail.</p>
+<p>metacarp compiles considerably faster than the reference. <a href="https://cyberwitchery.com/papers.html">our paper</a> measured both on an m1 max, where metacarp needed a median 8.5 seconds to emit c for its own source and the reference needed 296 seconds for the same job. the programs that come out are not faster, though, because metacarp does not optimize anything yet.</p>
+<p>metacarp is also checked against itself. when it compiles its own source, the compiler that results has to emit exactly the same c for that source as the compiler that built it. the <a href="development.html">development</a> page describes this check together with the others that ci runs.</p>
+<h3 id="read-more">read more</h3>
 <ul>
-<li><a href="https://blog.veitheller.de/Metacarp.html">Metacarp</a>, the announcement.</li>
-<li><a href="https://blog.veitheller.de/Metacarp_Makes_Some_Noise.html">Metacarp Makes Some Noise</a>,
-  an audio plugin built on the session JIT.</li>
-<li><a href="https://github.com/cyberwitchery/metacarp/issues">Issues</a>.</li>
+<li><a href="https://cyberwitchery.com/papers.html">all the way down</a> (CW:003) is our paper on what carp had to learn to express its own compiler, and there is a <a href="https://cyberwitchery.com/log/cw003-all-the-way-down.html">shorter note</a> that goes with it.</li>
+<li><a href="https://blog.veitheller.de/Metacarp.html">metacarp</a> is the announcement, and <a href="https://blog.veitheller.de/Metacarp_Makes_Some_Noise.html">metacarp makes some noise</a> describes an audio plugin that is built on the session jit.</li>
+<li>the source is in the <a href="https://github.com/cyberwitchery/metacarp">repository</a> under the mit licence, and problems go to its <a href="https://github.com/cyberwitchery/metacarp/issues">issues</a>.</li>
 </ul>
             </div>
         </div>

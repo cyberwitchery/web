@@ -1,0 +1,89 @@
+<!DOCTYPE HTML>
+
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>install · metacarp</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <div class="content">
+            <div class="logo">
+                <a href="https://github.com/cyberwitchery/metacarp">
+                    <img src="">
+                </a>
+                <div class="title">
+                    metacarp
+                </div>
+                <div class="index">
+                    <ul>
+                        <li>
+                            <a href="index.html">
+                                overview
+                            </a>
+                        </li>
+                        <li>
+                            <a href="install.html">
+                                install
+                            </a>
+                        </li>
+                        <li>
+                            <a href="compiler.html">
+                                compiler
+                            </a>
+                        </li>
+                        <li>
+                            <a href="repl.html">
+                                repl
+                            </a>
+                        </li>
+                        <li>
+                            <a href="library.html">
+                                library
+                            </a>
+                        </li>
+                        <li>
+                            <a href="differences.html">
+                                differences
+                            </a>
+                        </li>
+                        <li>
+                            <a href="development.html">
+                                development
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div>
+                <h1>
+                    install
+                </h1>
+<p>metacarp is built from source. this page lists what you need for that, shows the build, and then describes the prebuilt archives, which are an alternative if the c backend is all you want.</p>
+<h3 id="requirements">requirements</h3>
+<p>you need the <a href="https://github.com/carp-lang/Carp">reference carp compiler</a>, <code>clang</code>, llvm 21 or later with its development headers and a linkable <code>libLLVM</code>, and libedit, which is part of macos and is called <code>libedit-dev</code> on debian and ubuntu. <code>CARP_DIR</code> has to point at a checkout of the reference carp repository, because its <code>core/</code> directory is the standard library that metacarp compiles against. metacarp runs on macos and linux.</p>
+<h3 id="build">build</h3>
+<p>a fresh checkout builds in two steps. the reference compiler cannot build the llvm backend, so it first builds <code>bootstrap.carp</code>, which is the compiler with the c backend only, and that compiler then builds metacarp:</p>
+<pre><code>git clone https://github.com/cyberwitchery/metacarp
+cd metacarp
+carp -b --optimize bootstrap.carp
+./out/metacarp-bootstrap -c "$CARP_DIR/core" --optimize -b \
+    -o out/metacarp main.carp
+</code></pre>
+<p>this gives you <code>out/metacarp</code>. to check that it works, compile and run one of the examples in the repository:</p>
+<pre><code>$ ./out/metacarp -x examples/squares.carp
+sum of squares of the even numbers in 1..10 = 220
+</code></pre>
+<p>from here on metacarp can rebuild itself from the current source and no longer needs the reference for that, which the <a href="development.html#building">development</a> page describes.</p>
+<h3 id="prebuilt-archives">prebuilt archives</h3>
+<p>the <a href="https://github.com/cyberwitchery/metacarp/releases">releases</a> page has archives for linux x86-64 and macos arm64. each one contains a compiler with the c backend only, the core it was built against, and a provenance file. this compiler runs without llvm, but it has no llvm backend and no repl either, and its binary is called <code>carp-compiler</code>. after unpacking an archive, you pass its <code>core</code> directory with <code>-c</code>:</p>
+<pre><code>tar xzf carp-compiler-&lt;version&gt;-darwin-aarch64.tar.gz
+cd carp-compiler-&lt;version&gt;-darwin-aarch64
+./bin/carp-compiler -x -c core program.carp
+</code></pre>
+<p>archives are made less often than the source changes, so the one you download can be older than what these pages describe.</p>
+            </div>
+        </div>
+    </body>
+</html>

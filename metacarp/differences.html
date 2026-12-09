@@ -24,13 +24,13 @@
                             </a>
                         </li>
                         <li>
-                            <a href="usage.html">
-                                usage
+                            <a href="install.html">
+                                install
                             </a>
                         </li>
                         <li>
-                            <a href="differences.html">
-                                differences
+                            <a href="compiler.html">
+                                compiler
                             </a>
                         </li>
                         <li>
@@ -39,13 +39,18 @@
                             </a>
                         </li>
                         <li>
-                            <a href="embedding.html">
-                                embedding
+                            <a href="library.html">
+                                library
                             </a>
                         </li>
                         <li>
-                            <a href="self-hosting.html">
-                                self-hosting
+                            <a href="differences.html">
+                                differences
+                            </a>
+                        </li>
+                        <li>
+                            <a href="development.html">
+                                development
                             </a>
                         </li>
                     </ul>
@@ -55,43 +60,28 @@
                 <h1>
                     differences
                 </h1>
-<p>Metacarp accepts the programs in the reference test suite and compiles the
-<a href="https://carpentry.dev">Carpentry</a> libraries that the reference compiles. It
-still differs from the reference compiler in the following ways.</p>
-<h3 id="diagnostics">Diagnostics</h3>
-<p>Error messages are metacarp’s own. What is rejected matches the reference;
-the wording does not. Every diagnostic names the phase that produced it:</p>
+<p>metacarp compiles the same language and the same standard library as the reference compiler, and the reference’s test suite passes when it is run through metacarp. the two still differ in a few places, and this page lists them.</p>
+<h3 id="error-messages">error messages</h3>
+<p>metacarp words its error messages itself. the programs that the reference’s error tests expect to fail also fail here, but with a different text. a message starts with the place in the source and with the phase that rejected the program:</p>
 <pre><code>$ cat bad.carp
-(defn add [x] (Int.+ x &quot;one&quot;))
-$ carp-compiler -c &quot;$CARP_DIR/core&quot; bad.carp
-infer: in function add: in call to Int.+: cannot unify Int with (Ref String)
+(defn add [x] (Int.+ x "one"))
+$ ./out/metacarp bad.carp
+bad.carp:1:15: infer: in function `add`: in call to `Int.+`: cannot unify `Int` with `(Ref String)`
 </code></pre>
-<h3 id="stricter">Stricter</h3>
-<ul>
-<li>Returning a reference to a by-value parameter is an error. The reference
-  accepts it, and the caller reads freed memory.</li>
-<li>Integral division by zero at compile time is rejected. The reference crashes.</li>
-</ul>
-<h3 id="memory">Memory</h3>
-<p>Delete placement is scope-based, not liveness-based. Values die at the end of
-their scope or branch rather than after their last use, so peak memory can
-exceed the reference’s on the same program.</p>
-<h3 id="platforms">Platforms</h3>
-<p>The host architecture and operating system are stamped into the <code>--core</code> path
-for the build machine, so cross-compilation does not work. Release builds
-exist for Linux x86-64 and macOS arm64. The REPL runs on macOS only.</p>
-<h3 id="embedding">Embedding</h3>
-<p>Some compiler caches are process-global. Several sessions or JITs in one
-process are therefore not independent, and their work has to be serialized.</p>
-<h3 id="shared-weaknesses">Shared weaknesses</h3>
-<p>A non-regular recursive generic type, such as</p>
-<pre><code>(deftype (Nest a) (Flat [a]) (Deep [(Box (Nest (Pair a a)))]))
+<h3 id="references-to-parameters">references to parameters</h3>
+<p>metacarp rejects a function that returns a reference to one of its by-value parameters. the reference accepts such a function, and its caller then reads memory that has already been freed.</p>
+<pre><code>$ cat leak.carp
+(defn leak [s]
+  (the (Ref String) &amp;s))
+$ ./out/metacarp leak.carp
+leak.carp:2:21: ownership: in `leak`: a reference to `s` is returned, but `s` dies on return
 </code></pre>
-<p>makes both compilers diverge once it is used.</p>
-<h3 id="experimental-phases">Experimental phases</h3>
-<p><code>carp-ct-types</code> and <code>carp-ct-infer</code> check the bodies of <code>defmacro</code> and
-<code>defndynamic</code> definitions. They are opt-in and nothing in the compiler calls
-them.</p>
+<h3 id="cross-compilation">cross-compilation</h3>
+<p>metacarp cannot cross-compile, because <code>host-arch</code> and <code>host-os</code> are always those of the machine that the compiler was built on.</p>
+<h3 id="project-configuration">project configuration</h3>
+<p><code>Project.config</code> accepts every key that the reference accepts, but metacarp only acts on <a href="compiler.html#project-configuration">some of them</a>. the remaining keys are stored and can be read back, and have no other effect.</p>
+<h3 id="what-metacarp-adds">what metacarp adds</h3>
+<p>in the other direction, metacarp has a few things that the reference does not have. it has an llvm backend next to the c backend, and it can be used as a <a href="library.html">library</a>, with sessions and a jit.</p>
             </div>
         </div>
     </body>
